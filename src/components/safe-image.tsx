@@ -1,33 +1,50 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getFallbackImage, optimizeImageUrl } from "@/lib/image-utils";
 
 type Props = {
-    src: string;
+    src: string | null | undefined;
     fallbackSrc?: string;
     alt?: string;
     fill?: boolean;
     className?: string;
     sizes?: string;
     priority?: boolean;
+    width?: number;
+    objectFit?: "contain" | "cover";
 };
 
-const defaultFallback = "https://images.pexels.com/photos/3184296/pexels-photo-3184296.jpeg?auto=compress&cs=tinysrgb&w=1600";
+const defaultFallback = getFallbackImage("financialedge", 800);
 
-export default function SafeImage({ src, fallbackSrc, alt = "", fill, className = "", sizes, priority }: Props) {
-    const [currentSrc, setCurrentSrc] = useState<string>(src && src.trim() !== '' ? src : (fallbackSrc || defaultFallback));
+export default function SafeImage({
+    src,
+    fallbackSrc,
+    alt = "",
+    fill,
+    className = "",
+    sizes,
+    priority,
+    width = 800,
+    objectFit = "contain",
+}: Props) {
+    const resolvedFallback = optimizeImageUrl(fallbackSrc || defaultFallback, width, objectFit === "cover" ? "fill" : "limit");
+    const resolvedSrc =
+        src && src.trim() !== ""
+            ? optimizeImageUrl(src, width, objectFit === "cover" ? "fill" : "limit")
+            : resolvedFallback;
+
+    const [currentSrc, setCurrentSrc] = useState<string>(resolvedSrc);
     const [hasError, setHasError] = useState(false);
 
-    const resolvedFallback = fallbackSrc || defaultFallback;
-
     useEffect(() => {
-        if (src && src.trim() !== '') {
-            setCurrentSrc(src);
+        if (src && src.trim() !== "") {
+            setCurrentSrc(optimizeImageUrl(src, width, objectFit === "cover" ? "fill" : "limit"));
             setHasError(false);
         } else {
             setCurrentSrc(resolvedFallback);
         }
-    }, [src, resolvedFallback]);
+    }, [src, resolvedFallback, width, objectFit]);
 
     const handleError = () => {
         if (!hasError && currentSrc !== resolvedFallback) {
@@ -37,10 +54,11 @@ export default function SafeImage({ src, fallbackSrc, alt = "", fill, className 
     };
 
     const style: React.CSSProperties = fill
-        ? { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }
+        ? { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit }
         : {};
 
     return (
+        // eslint-disable-next-line @next/next/no-img-element
         <img
             src={currentSrc}
             alt={alt}
@@ -49,6 +67,7 @@ export default function SafeImage({ src, fallbackSrc, alt = "", fill, className 
             sizes={sizes}
             onError={handleError}
             loading={priority ? "eager" : "lazy"}
+            decoding={priority ? "sync" : "async"}
         />
     );
 }

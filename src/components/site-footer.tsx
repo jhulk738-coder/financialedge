@@ -73,27 +73,27 @@ export default function SiteFooter() {
                         <div className="space-y-4">
                             <h4 className="text-sm font-bold uppercase tracking-widest text-foreground">Sectors</h4>
                             <nav className="flex flex-col gap-2 text-sm text-muted">
-                                <a href="/category/capital-market" className="hover:text-accent transition-colors">Capital Market</a>
-                                <a href="/category/money-market" className="hover:text-accent transition-colors">Money Market</a>
-                                <a href="/category/energy" className="hover:text-accent transition-colors">Energy</a>
-                                <a href="/category/news" className="hover:text-accent transition-colors">News</a>
-                                <a href="/category/industry" className="hover:text-accent transition-colors">Industry</a>
+                                <Link href="/category/capital-market" className="hover:text-accent transition-colors">Capital Market</Link>
+                                <Link href="/category/money-market" className="hover:text-accent transition-colors">Money Market</Link>
+                                <Link href="/category/energy" className="hover:text-accent transition-colors">Energy</Link>
+                                <Link href="/category/news" className="hover:text-accent transition-colors">News</Link>
+                                <Link href="/category/industry" className="hover:text-accent transition-colors">Industry</Link>
                             </nav>
                         </div>
                         <div className="space-y-4">
                             <h4 className="text-sm font-bold uppercase tracking-widest text-foreground">Intelligence</h4>
                             <nav className="flex flex-col gap-2 text-sm text-muted">
-                                <a href="/about" className="hover:text-accent transition-colors">Our Methodology</a>
-                                <a href="/contact-terminal" className="hover:text-accent transition-colors">Contact Terminal</a>
-                                <a href="/join-the-team" className="hover:text-accent transition-colors">Join the Team</a>
+                                <Link href="/about" className="hover:text-accent transition-colors">Our Methodology</Link>
+                                <Link href="/contact-terminal" className="hover:text-accent transition-colors">Contact Terminal</Link>
+                                <Link href="/join-the-team" className="hover:text-accent transition-colors">Join the Team</Link>
                             </nav>
                         </div>
                         <div className="space-y-4">
                             <h4 className="text-sm font-bold uppercase tracking-widest text-foreground">Legal</h4>
                             <nav className="flex flex-col gap-2 text-sm text-muted">
-                                <a href="/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</a>
-                                <a href="/terms-of-service" className="hover:text-accent transition-colors">Terms of Service</a>
-                                <a href="/legal" className="hover:text-accent transition-colors">Legal Disclaimer</a>
+                                <Link href="/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</Link>
+                                <Link href="/terms-of-service" className="hover:text-accent transition-colors">Terms of Service</Link>
+                                <Link href="/legal" className="hover:text-accent transition-colors">Legal Disclaimer</Link>
                             </nav>
                         </div>
                     </div>

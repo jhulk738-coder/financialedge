@@ -1,7 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { neon } from "@neondatabase/serverless";
 
 export const runtime = "edge";
+
+function safeRevalidateContent(slug?: string, categorySlugs?: string[]) {
+  try {
+    revalidateTag("posts", "max");
+    revalidateTag("categories", "max");
+    revalidatePath("/");
+    revalidatePath("/category");
+    if (slug) {
+      revalidatePath(`/${slug}`);
+    }
+    if (Array.isArray(categorySlugs)) {
+      for (const cat of categorySlugs) {
+        if (cat) revalidatePath(`/category/${cat}`);
+      }
+    }
+  } catch (err) {
+    console.warn("Cache revalidation skipped:", err);
+  }
+}
 
 // Database client
 const getDb = () => {
@@ -221,6 +241,7 @@ export async function POST(request: NextRequest) {
            VALUES (${slug}, ${data.title}, ${data.content}, ${data.excerpt}, ${data.status || "draft"}, ${data.author || "admin"}, ${data.featuredImage}, ${data.categories || []}, ${data.tags || []}, ${data.meta?.description}, ${data.meta?.keywords || []}, ${data.status === "publish" ? new Date().toISOString() : null})
            RETURNING *`;
 
+        safeRevalidateContent(slug, data.categories || []);
         return NextResponse.json(dbRowToPost(result[0]), { status: 201 });
       }
 
@@ -346,7 +367,12 @@ export async function PUT(request: NextRequest) {
            WHERE id = ${existingId}
            RETURNING *`;
 
-        return NextResponse.json(dbRowToPost(result[0]));
+        const updatedPost = dbRowToPost(result[0]);
+        const affectedCats = Array.from(
+          new Set([...(existing[0].categories || []), ...(updatedPost.categories || [])])
+        );
+        safeRevalidateContent(updatedPost.slug, affectedCats);
+        return NextResponse.json(updatedPost);
       }
 
       case "pages": {
@@ -469,11 +495,12 @@ export async function DELETE(request: NextRequest) {
   try {
     switch (type) {
       case "posts": {
-        const existing = await db`SELECT id FROM posts WHERE id = ${id} OR slug = ${id}`;
+        const existing = await db`SELECT id, slug, categories FROM posts WHERE id = ${id} OR slug = ${id}`;
         if (existing.length === 0) {
           return NextResponse.json({ error: "Post not found" }, { status: 404 });
         }
         await db`DELETE FROM posts WHERE id = ${existing[0].id}`;
+        safeRevalidateContent(existing[0].slug, existing[0].categories || []);
         return NextResponse.json({ success: true });
       }
 
@@ -487,11 +514,12 @@ export async function DELETE(request: NextRequest) {
       }
 
       case "categories": {
-        const existing = await db`SELECT id FROM categories WHERE id = ${id} OR slug = ${id}`;
+        const existing = await db`SELECT id, slug FROM categories WHERE id = ${id} OR slug = ${id}`;
         if (existing.length === 0) {
           return NextResponse.json({ error: "Category not found" }, { status: 404 });
         }
         await db`DELETE FROM categories WHERE id = ${existing[0].id}`;
+        safeRevalidateContent(undefined, [existing[0].slug]);
         return NextResponse.json({ success: true });
       }
 

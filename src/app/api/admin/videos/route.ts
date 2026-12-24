@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getAllVideos, createVideo, updateVideo, deleteVideo } from "@/lib/videos";
+
+function safeRevalidateVideos() {
+  try {
+    revalidateTag("videos", "max");
+    revalidatePath("/");
+  } catch (err) {
+    console.warn("Video cache revalidation skipped:", err);
+  }
+}
 
 // GET /api/admin/videos - List all videos
 export async function GET() {
@@ -37,6 +47,7 @@ export async function POST(request: NextRequest) {
       sortOrder: body.sortOrder || 0,
     });
 
+    safeRevalidateVideos();
     return NextResponse.json({ video }, { status: 201 });
   } catch (error) {
     console.error("Error creating video:", error);
@@ -63,6 +74,7 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const video = await updateVideo(id, body);
 
+    safeRevalidateVideos();
     return NextResponse.json({ video });
   } catch (error) {
     console.error("Error updating video:", error);
@@ -87,6 +99,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     await deleteVideo(id);
+    safeRevalidateVideos();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error deleting video:", error);

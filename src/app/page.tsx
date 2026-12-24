@@ -1,48 +1,67 @@
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import Image from "next/image";
 
-import LocalPostCard from "@/components/local-post-card";
 import SafeImage from "@/components/safe-image";
 import AdvertBanner from "@/components/advert-banner";
 import StorySlider from "@/components/story-slider";
 import ExchangeIndicesBar from "@/components/exchange-indices-bar";
 import { VideoGrid } from "@/components/youtube-video";
-import { hasImportedContent, listLatestPosts, listSections, getPostsBySection } from "@/lib/db-content";
+import {
+  CategoriesSidebarWidget,
+  CategoryMagazineBlock,
+  CategoryStrip,
+  HorizontalArticleCard,
+  NumberedPicksWidget,
+  PopularSidebarWidget,
+  SectionHeading,
+} from "@/components/editorial/magazine-blocks";
+import { getHomepageMagazineData, hasImportedContent } from "@/lib/db-content";
 import { getActiveVideosByPosition } from "@/lib/videos";
 
-// Force dynamic rendering to always show fresh posts
-export const dynamic = 'force-dynamic';
+// Incremental Static Regeneration: cache homepage for 5 minutes (invalidated on publish)
+export const revalidate = 300;
+
+const getCachedHomepageVideos = unstable_cache(
+  async () => {
+    const videos = await getActiveVideosByPosition("homepage");
+    return videos.map((v) => ({
+      ...v,
+      createdAt: v.createdAt instanceof Date ? v.createdAt.toISOString() : String(v.createdAt),
+      updatedAt: v.updatedAt instanceof Date ? v.updatedAt.toISOString() : String(v.updatedAt),
+    }));
+  },
+  ["homepage-videos"],
+  { revalidate: 600, tags: ["videos"] }
+);
 
 export default async function HomePage() {
   const imported = hasImportedContent();
-  const posts = imported ? await listLatestPosts(12) : [];
-  const sections = imported ? await listSections(12) : [];
-  const videos = await getActiveVideosByPosition("homepage");
+  const [magazine, videos] = await Promise.all([
+    imported
+      ? getHomepageMagazineData()
+      : Promise.resolve({
+          latestPosts: [],
+          sections: [],
+          categoryBlocks: [],
+          popularPosts: [],
+          editorsPicks: [],
+          streamPosts: [],
+        }),
+    getCachedHomepageVideos(),
+  ]);
 
-  // Group posts by their primary category/section
-  const postsByCategory: Record<string, typeof posts> = {};
-  const uncategorizedPosts: typeof posts = [];
+  const {
+    latestPosts: posts,
+    sections,
+    categoryBlocks,
+    popularPosts,
+    editorsPicks,
+    streamPosts,
+  } = magazine;
 
-  posts.forEach((post) => {
-    const category = post.section || post.sectionSlug;
-    if (category) {
-      if (!postsByCategory[category]) {
-        postsByCategory[category] = [];
-      }
-      postsByCategory[category].push(post);
-    } else {
-      uncategorizedPosts.push(post);
-    }
-  });
-
-  // Get category display names
-  const categoryDisplayNames: Record<string, string> = {};
-  sections.forEach((s) => {
-    categoryDisplayNames[s.slug] = s.section;
-  });
-
-  // Debug: log posts to console (visible in Vercel logs)
-  console.log(`[HomePage] Fetched ${posts.length} posts across ${Object.keys(postsByCategory).length} categories`);
+  // Debug: log posts summary (visible in Vercel logs)
+  console.log(`[HomePage] Loaded ${posts.length} latest posts across ${categoryBlocks.length} editorial sections`);
 
   return (
     <div className="flex flex-col pb-12">
@@ -152,70 +171,52 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Category Sections - Posts grouped by category */}
-      {imported && Object.keys(postsByCategory).length > 0 && (
-        <section className="mx-auto w-full max-w-7xl px-6">
-          <div className="flex flex-col gap-16">
-            {Object.entries(postsByCategory).map(([categorySlug, categoryPosts]) => {
-              const displayName = categoryDisplayNames[categorySlug] || categorySlug;
-              const visiblePosts = categoryPosts.slice(0, 6);
-              const hasMore = categoryPosts.length > 6;
+      {/* News Magazine X Editorial Layout (Strictly below protected sections) */}
+      {imported && (categoryBlocks.length > 0 || streamPosts.length > 0) && (
+        <div className="mx-auto mt-12 flex w-full max-w-7xl flex-col gap-12 px-4 sm:mt-14 sm:px-6">
+          {/* Category Strip / Quick Desk Jump */}
+          {sections.length > 0 && <CategoryStrip sections={sections} />}
 
-              return (
-                <div key={categorySlug} className="flex flex-col gap-6">
-                  <div className="flex items-end justify-between border-b border-border pb-4">
-                    <div>
-                      <h2 className="text-2xl font-bold tracking-tight capitalize">{displayName}</h2>
-                      <p className="mt-1 text-muted text-sm">{categoryPosts.length} {categoryPosts.length === 1 ? 'article' : 'articles'} in this category</p>
-                    </div>
-                    <Link
-                      href={`/category/${categorySlug}`}
-                      className="text-sm font-semibold text-accent hover:underline decoration-2 underline-offset-4 transition-all"
-                    >
-                      View all {displayName} →
-                    </Link>
-                  </div>
+          {/* Main 8/4 Magazine Grid */}
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+            {/* Left Editorial Column */}
+            <div className="flex flex-col gap-12 lg:col-span-8">
+              {/* Top Category Magazine Blocks (Lead Card + Supporting List) */}
+              {categoryBlocks.slice(0, 4).map((block) => (
+                <CategoryMagazineBlock key={block.slug} block={block} />
+              ))}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-                    {visiblePosts.map((post) => (
-                      <LocalPostCard key={post.slug} item={post} />
+              {/* Latest Articles Stream (Horizontal Image + Text Cards) */}
+              {streamPosts.length > 0 && (
+                <section className="flex flex-col gap-5">
+                  <SectionHeading
+                    title="Latest Articles"
+                    subtitle="Fresh market reports and financial news across Nigeria"
+                    href="/category/news"
+                    linkLabel="View All News"
+                  />
+                  <div className="flex flex-col gap-4">
+                    {streamPosts.slice(0, 8).map((post) => (
+                      <HorizontalArticleCard key={post.slug} item={post} />
                     ))}
                   </div>
+                </section>
+              )}
 
-                  {hasMore && (
-                    <div className="text-center">
-                      <Link
-                        href={`/category/${categorySlug}`}
-                        className="inline-flex items-center gap-2 text-sm text-muted hover:text-accent transition-colors"
-                      >
-                        <span>+ {categoryPosts.length - 6} more articles</span>
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+              {/* Additional Category Magazine Blocks */}
+              {categoryBlocks.slice(4).map((block) => (
+                <CategoryMagazineBlock key={block.slug} block={block} />
+              ))}
+            </div>
 
-            {uncategorizedPosts.length > 0 && (
-              <div className="flex flex-col gap-6">
-                <div className="flex items-end justify-between border-b border-border pb-4">
-                  <div>
-                    <h2 className="text-2xl font-bold tracking-tight">Latest Updates</h2>
-                    <p className="mt-1 text-muted text-sm">Recent articles across all topics</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-                  {uncategorizedPosts.slice(0, 6).map((post) => (
-                    <LocalPostCard key={post.slug} item={post} />
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Right Editorial Sidebar Rail */}
+            <aside className="flex flex-col gap-6 lg:sticky lg:top-28 lg:col-span-4">
+              <PopularSidebarWidget title="Popular Stories" items={popularPosts} />
+              <NumberedPicksWidget title="Editor's Picks" items={editorsPicks} />
+              <CategoriesSidebarWidget sections={sections} />
+            </aside>
           </div>
-        </section>
+        </div>
       )}
     </div>
   );

@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recordAdvertEvent } from "@/lib/adverts";
+import { checkRateLimit, isLikelyBot } from "@/lib/bot-filter";
 
 // POST /api/adverts/track
 // Body: { id: string, type: "impression" | "click" }
 export async function POST(request: NextRequest) {
   try {
+    const userAgent = request.headers.get("user-agent") || "unknown";
+    if (isLikelyBot(userAgent)) {
+      return NextResponse.json({ success: true, skipped: "bot" });
+    }
+
     const body = await request.json();
     const { id, type } = body;
 
@@ -30,14 +36,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const ip = request.headers.get("x-forwarded-for") ||
-               request.headers.get("x-real-ip") ||
-               "unknown";
-    const userAgent = request.headers.get("user-agent") || "unknown";
+    const ipHeader =
+      request.headers.get("x-forwarded-for") ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+    const ip = ipHeader.split(",")[0].trim();
     const referrer = request.headers.get("referer") || "";
 
+    // Throttle duplicate impression writes per IP + advert within a 60s window
+    const allowed = checkRateLimit(`adv:${ip}:${id}`, 5, 60_000);
+    if (!allowed) {
+      return NextResponse.json({ success: true, skipped: "rate_limited" });
+    }
+
     await recordAdvertEvent(id, type, {
-      ip: ip.split(",")[0].trim(),
+      ip,
       userAgent,
       referrer,
     });

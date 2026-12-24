@@ -5,8 +5,13 @@ import { notFound } from "next/navigation";
 import { readImportedPage } from "@/lib/local-content";
 import { getPageBySlug } from "@/lib/wp";
 
+export const revalidate = 86400;
+
 export const metadata: Metadata = {
     title: "About",
+    alternates: {
+        canonical: "https://financialedge.com.ng/about",
+    },
 };
 
 function cleanWordPressContent(html: string): string {

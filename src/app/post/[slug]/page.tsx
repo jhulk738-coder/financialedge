@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 
 export async function generateMetadata({
     params,
@@ -9,6 +9,9 @@ export async function generateMetadata({
     const { slug } = await params;
     return {
         title: slug,
+        alternates: {
+            canonical: `https://financialedge.com.ng/${slug}`,
+        },
     };
 }
 
@@ -18,5 +21,5 @@ export default async function PostPage({
     params: Promise<{ slug: string }>;
 }) {
     const { slug } = await params;
-    redirect(`/${slug}`);
+    permanentRedirect(`/${slug}`);
 }
