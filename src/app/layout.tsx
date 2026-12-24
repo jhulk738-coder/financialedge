@@ -4,6 +4,7 @@ import "./globals.css";
 
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
+import WhatsAppButton from "@/components/whatsapp-button";
 
 // function ThemeScript() {
 //   const script = `(() => {
@@ -68,6 +69,7 @@ export default function RootLayout({
           <div className="mx-auto w-full max-w-6xl px-4 py-6 md:py-8">{children}</div>
         </section>
         <SiteFooter />
+        <WhatsAppButton />
       </body>
     </html>
   );
