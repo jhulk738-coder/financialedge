@@ -93,68 +93,7 @@ export default async function HomePage() {
         <AdvertBanner position="homepage_hero" />
       </section>
 
-      {/* Featured Bento Section */}
-      <section className="mx-auto w-full max-w-7xl px-6 mt-8">
-        <div className="flex flex-col gap-8">
-          <div className="flex items-end justify-between">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight">Market Pulse</h2>
-              <p className="mt-1 text-muted">Real-time intelligence across sectors</p>
-            </div>
-            <Link href="/category/news" className="text-sm font-semibold text-accent hover:underline decoration-2 underline-offset-4 transition-all">
-              View all stories →
-            </Link>
-          </div>
 
-          {!imported ? (
-            <div className="bento-item flex flex-col items-center justify-center py-20 text-center">
-              <p className="text-lg font-semibold">Intelligence engine offline</p>
-              <p className="mt-2 text-muted">Run the importer to populate the dashboard.</p>
-              <code className="mt-6 rounded-lg bg-secondary px-4 py-2 text-sm">node scripts/import-financialedge.mjs</code>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-              {/* Featured Post - Large Bento */}
-              <div className="md:col-span-8 bento-item group overflow-hidden p-0 relative h-[300px]">
-                {posts[0] && (
-                  <>
-                    <FeaturedBentoItem item={posts[0]} />
-                  </>
-                )}
-              </div>
-
-              {/* Secondary Posts - Vertical Bento Stack */}
-              <div className="md:col-span-4 flex flex-col gap-6">
-                <div className="bento-item bg-accent/5 border-accent/10 p-8 flex flex-col justify-between flex-1">
-                  <h3 className="text-xl font-bold leading-tight">Sector Access</h3>
-                  <div className="flex flex-wrap gap-2 mt-4">
-                    {sections.slice(0, 6).map((s) => (
-                      <Link
-                        key={s.slug}
-                        href={`/category/${s.slug}`}
-                        className="rounded-full bg-background/50 border border-border px-3 py-1 text-xs font-semibold hover:bg-accent hover:text-white hover:border-accent transition-all"
-                      >
-                        {s.section}
-                      </Link>
-                    ))}
-                  </div>
-                  <Link href="/category" className="mt-6 text-sm font-bold text-accent">Explore sectors →</Link>
-                </div>
-
-                <div className="bento-item bg-secondary/50 p-8 flex-1">
-                  <h3 className="text-lg font-bold">Summit Ready</h3>
-                  <p className="mt-2 text-sm text-muted leading-relaxed">
-                    Designed for high-impact presentations. Fast, reliable, and visually stunning.
-                  </p>
-                </div>
-
-                {/* Homepage Sidebar Advert */}
-                <AdvertBanner position="homepage_sidebar" />
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
 
       {/* Featured Videos Section */}
       {videos.length > 0 && (
