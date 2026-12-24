@@ -3,7 +3,7 @@ import React from "react";
 export default function WhatsAppButton() {
   return (
     <a
-      href="https://wa.me/2348034402525"
+      href="https://wa.me/2348028894929"
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
