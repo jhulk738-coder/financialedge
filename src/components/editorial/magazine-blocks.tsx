@@ -116,13 +116,9 @@ export function LeadStoryCard({
   const fallback = getFallbackImage(item.slug, 900);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:border-accent/40 hover:shadow-soft">
-      <Link href={`/${item.slug}`} className="flex h-full flex-col">
-        <div
-          className={`relative w-full overflow-hidden bg-secondary ${
-            compact ? "aspect-[16/10]" : "aspect-[16/10]"
-          }`}
-        >
+    <article className="group flex flex-col">
+      <Link href={`/${item.slug}`} className="flex flex-col">
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-secondary">
           <SafeImage
             src={item.featuredImage}
             fallbackSrc={fallback}
@@ -134,47 +130,37 @@ export function LeadStoryCard({
             className="object-top transition-transform duration-500 group-hover:scale-[1.03]"
           />
           {label && (
-            <span className="absolute left-3.5 top-3.5 rounded bg-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+            <span className="absolute bottom-3 left-3 rounded bg-accent px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
               {label}
             </span>
           )}
         </div>
 
-        <div className="flex flex-1 flex-col p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted">
+        <h3
+          className={`mt-3 font-extrabold tracking-tight text-foreground transition-colors group-hover:text-accent ${
+            compact
+              ? "line-clamp-2 text-lg leading-snug sm:text-xl"
+              : "line-clamp-3 text-xl leading-snug sm:text-2xl"
+          }`}
+        >
+          {title}
+        </h3>
+
+        {excerpt && (
+          <p className="mt-2 line-clamp-4 text-sm leading-relaxed text-muted">
+            {excerpt}
+          </p>
+        )}
+
+        {(item.author || dateLabel) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             {item.author && (
-              <span className="font-semibold text-foreground/80">{item.author}</span>
+              <span className="font-medium text-foreground/80">{item.author}</span>
             )}
-            {item.author && dateLabel && <span aria-hidden="true">•</span>}
+            {item.author && dateLabel && <span aria-hidden="true">|</span>}
             {dateLabel && <time>{dateLabel}</time>}
           </div>
-
-          <h3
-            className={`mt-2 font-extrabold tracking-tight text-foreground transition-colors group-hover:text-accent ${
-              compact
-                ? "line-clamp-2 text-lg leading-snug"
-                : "line-clamp-3 text-xl leading-snug sm:text-2xl"
-            }`}
-          >
-            {title}
-          </h3>
-
-          {excerpt && (
-            <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-muted">
-              {excerpt}
-            </p>
-          )}
-
-          <div className="mt-auto inline-flex items-center gap-1.5 pt-4 text-xs font-bold text-accent">
-            <span>Read Full Story</span>
-            <span
-              aria-hidden="true"
-              className="transition-transform duration-200 group-hover:translate-x-0.5"
-            >
-              →
-            </span>
-          </div>
-        </div>
+        )}
       </Link>
     </article>
   );
@@ -219,9 +205,41 @@ export function SupportingStoryItem({ item }: { item: ContentIndexItem }) {
 }
 
 /**
- * News Magazine X two-column category block:
- * Left: large featured lead card | Right: compact stacked supporting stories.
- * Automatically adapts to whatever real articles are available (never renders empty slots).
+ * Clean 2-column news grid card: thumbnail on top, bold headline, and date below.
+ */
+export function NewsGridStoryCard({ item }: { item: ContentIndexItem }) {
+  const title = decodeHtmlEntities(item.title ?? "Untitled");
+  const dateLabel = formatShortDate(item.publishedAt);
+  const fallback = getFallbackImage(item.slug, 500);
+
+  return (
+    <article className="group flex flex-col">
+      <Link href={`/${item.slug}`} className="flex flex-col">
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-secondary">
+          <SafeImage
+            src={item.featuredImage}
+            fallbackSrc={fallback}
+            alt={title}
+            fill
+            width={500}
+            objectFit="cover"
+            className="object-top transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
+        <h4 className="mt-2.5 line-clamp-3 text-sm font-bold leading-snug text-foreground transition-colors group-hover:text-accent sm:text-base">
+          {title}
+        </h4>
+        {dateLabel && (
+          <time className="mt-1.5 text-xs text-muted">{dateLabel}</time>
+        )}
+      </Link>
+    </article>
+  );
+}
+
+/**
+ * Classic news-website category block:
+ * Top: full-width featured lead story | Bottom: 2-column grid of secondary stories.
  */
 export function CategoryMagazineBlock({ block }: { block: CategoryBlock }) {
   const [lead, ...rest] = block.posts;
@@ -229,7 +247,7 @@ export function CategoryMagazineBlock({ block }: { block: CategoryBlock }) {
   const supporting = rest.slice(0, 4);
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-6">
       <SectionHeading
         title={block.section}
         subtitle={`${block.count.toLocaleString()} ${block.count === 1 ? "story" : "stories"} published`}
@@ -237,20 +255,17 @@ export function CategoryMagazineBlock({ block }: { block: CategoryBlock }) {
         linkLabel="View All"
       />
 
-      {supporting.length > 0 ? (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
-          <div className="md:col-span-7">
-            <LeadStoryCard item={lead} compact />
-          </div>
-          <div className="flex flex-col rounded-xl border border-border bg-card p-4 md:col-span-5">
+      <div className="flex flex-col gap-6">
+        <LeadStoryCard item={lead} />
+
+        {supporting.length > 0 && (
+          <div className="grid grid-cols-2 gap-4 sm:gap-6">
             {supporting.map((post) => (
-              <SupportingStoryItem key={post.slug} item={post} />
+              <NewsGridStoryCard key={post.slug} item={post} />
             ))}
           </div>
-        </div>
-      ) : (
-        <LeadStoryCard item={lead} />
-      )}
+        )}
+      </div>
     </section>
   );
 }
