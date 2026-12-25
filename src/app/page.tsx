@@ -19,8 +19,8 @@ import {
 import { getHomepageMagazineData, hasImportedContent } from "@/lib/db-content";
 import { getActiveVideosByPosition } from "@/lib/videos";
 
-// Incremental Static Regeneration: cache homepage for 5 minutes (invalidated on publish)
-export const revalidate = 300;
+// Incremental Static Regeneration: cache homepage for 1 hour (invalidated on publish)
+export const revalidate = 3600;
 
 const getCachedHomepageVideos = unstable_cache(
   async () => {
@@ -32,7 +32,7 @@ const getCachedHomepageVideos = unstable_cache(
     }));
   },
   ["homepage-videos"],
-  { revalidate: 600, tags: ["videos"] }
+  { revalidate: 3600, tags: ["videos"] }
 );
 
 export default async function HomePage() {

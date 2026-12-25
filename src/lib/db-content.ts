@@ -122,7 +122,7 @@ const fetchSectionsCached = unstable_cache(
     }));
   },
   ["db-sections"],
-  { revalidate: 600, tags: ["categories", "posts"] }
+  { revalidate: 3600, tags: ["categories", "posts"] }
 );
 
 async function getSectionNameMap(): Promise<Map<string, string>> {
@@ -158,7 +158,7 @@ const fetchLatestPostsCached = unstable_cache(
     return posts.map((post: any) => mapPostRow(post, nameMap));
   },
   ["db-latest-posts"],
-  { revalidate: 300, tags: ["posts"] }
+  { revalidate: 3600, tags: ["posts"] }
 );
 
 export async function listLatestPosts(limit = 12): Promise<ContentIndexItem[]> {
@@ -215,7 +215,7 @@ const fetchPostBySlugCached = unstable_cache(
     };
   },
   ["db-post-by-slug"],
-  { revalidate: 1800, tags: ["posts"] }
+  { revalidate: 86400, tags: ["posts"] }
 );
 
 export async function getPostBySlug(slug: string): Promise<ContentItem | null> {
@@ -247,7 +247,7 @@ const fetchPostsBySectionCached = unstable_cache(
     return posts.map((post: any) => mapPostRow(post, nameMap, sectionSlug));
   },
   ["db-posts-by-section"],
-  { revalidate: 300, tags: ["posts", "categories"] }
+  { revalidate: 3600, tags: ["posts", "categories"] }
 );
 
 export async function getPostsBySection(
@@ -306,7 +306,7 @@ const fetchPostsBySectionPaginatedCached = unstable_cache(
     };
   },
   ["db-posts-by-section-paginated"],
-  { revalidate: 300, tags: ["posts", "categories"] }
+  { revalidate: 3600, tags: ["posts", "categories"] }
 );
 
 export async function getPostsBySectionPaginated(
@@ -377,7 +377,7 @@ const fetchRelatedPostsCached = unstable_cache(
     return rows.map((row) => mapPostRow(row, nameMap));
   },
   ["db-related-posts"],
-  { revalidate: 1800, tags: ["posts"] }
+  { revalidate: 86400, tags: ["posts"] }
 );
 
 export async function getRelatedPosts(
@@ -494,7 +494,7 @@ const fetchHomepageMagazineDataCached = unstable_cache(
     };
   },
   ["db-homepage-magazine"],
-  { revalidate: 300, tags: ["posts", "categories"] }
+  { revalidate: 3600, tags: ["posts", "categories"] }
 );
 
 export async function getHomepageMagazineData() {

@@ -6,7 +6,7 @@ import { listSections } from "@/lib/db-content";
 import { formatCategoryName } from "@/lib/image-utils";
 
 // Full on-demand ISR for paginated category pages
-export const revalidate = 300;
+export const revalidate = 3600;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
