@@ -1,4 +1,3 @@
-import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -19,21 +18,16 @@ import {
 import { getHomepageMagazineData, hasImportedContent } from "@/lib/db-content";
 import { getActiveVideosByPosition } from "@/lib/videos";
 
-// Incremental Static Regeneration: cache homepage for 1 hour (invalidated on publish)
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
-const getCachedHomepageVideos = unstable_cache(
-  async () => {
-    const videos = await getActiveVideosByPosition("homepage");
-    return videos.map((v) => ({
-      ...v,
-      createdAt: v.createdAt instanceof Date ? v.createdAt.toISOString() : String(v.createdAt),
-      updatedAt: v.updatedAt instanceof Date ? v.updatedAt.toISOString() : String(v.updatedAt),
-    }));
-  },
-  ["homepage-videos"],
-  { revalidate: 3600, tags: ["videos"] }
-);
+async function getCachedHomepageVideos() {
+  const videos = await getActiveVideosByPosition("homepage");
+  return videos.map((v) => ({
+    ...v,
+    createdAt: v.createdAt instanceof Date ? v.createdAt.toISOString() : String(v.createdAt),
+    updatedAt: v.updatedAt instanceof Date ? v.updatedAt.toISOString() : String(v.updatedAt),
+  }));
+}
 
 export default async function HomePage() {
   const imported = hasImportedContent();

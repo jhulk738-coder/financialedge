@@ -23,9 +23,7 @@ import {
 
 const RESERVED = new Set(["about", "category", "post", "api", "_next", "favicon.ico", "admin"]);
 
-// On-demand ISR: zero build-time explosion for 10,000+ articles, while caching visited articles for 30 minutes
-export const revalidate = 86400;
-export const dynamicParams = true;
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   return [];

@@ -4,9 +4,7 @@ import CategoryView from "@/components/editorial/category-view";
 import { listSections } from "@/lib/db-content";
 import { formatCategoryName } from "@/lib/image-utils";
 
-// Full on-demand ISR: first visit renders & caches at CDN edge for 5 minutes
-export const revalidate = 3600;
-export const dynamicParams = true;
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   return [];

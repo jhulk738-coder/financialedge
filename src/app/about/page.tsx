@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { readImportedPage } from "@/lib/local-content";
 import { getPageBySlug } from "@/lib/wp";
 
-export const revalidate = 86400;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
     title: "About",

@@ -6,7 +6,7 @@ import { getPostsBySection, listSections } from "@/lib/db-content";
 import { decodeHtmlEntities } from "@/lib/html";
 import { formatShortDate } from "@/lib/image-utils";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "All News Categories",

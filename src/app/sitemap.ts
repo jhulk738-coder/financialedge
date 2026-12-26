@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSitemapPosts, listSections } from "@/lib/db-content";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const BASE_URL = "https://financialedge.com.ng";
 
