@@ -38,19 +38,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
-      - name: Sign APK
-        run: |
-          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort -V | tail -n 1)
-          $APKSIGNER sign \
-            --ks mobile/android/app/financialedge-release.jks \
-            --ks-key-alias financialedge \
-            --ks-pass pass:FinancialEdge2026! \
-            --key-pass pass:FinancialEdge2026! \
-            --out financialedge-signed.apk \
-            mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
-
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
           name: FinancialEDGE-Signed-APK
-          path: financialedge-signed.apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
