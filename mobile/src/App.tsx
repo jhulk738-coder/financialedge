@@ -74,6 +74,19 @@ export function App() {
     }
   });
 
+  // User Sign Up state
+  const [user, setUser] = useState<{ name: string; email: string } | null>(() => {
+    try {
+      const raw = localStorage.getItem("fe_user");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+
   const loadHome = async () => {
     setLoading(true);
     setError(null);
@@ -421,6 +434,101 @@ export function App() {
                   </div>
                   <MessageCircle size={24} color="#25D366" />
                 </a>
+
+                <div
+                  style={{
+                    marginTop: 20,
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 10,
+                    padding: 16,
+                  }}
+                >
+                  <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>
+                    {user ? `Welcome, ${user.name}` : "Create FinancialEDGE Account"}
+                  </div>
+                  {user ? (
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontSize: 13, color: "var(--muted)" }}>{user.email}</span>
+                      <button
+                        className="icon-btn"
+                        onClick={() => {
+                          setUser(null);
+                          localStorage.removeItem("fe_user");
+                        }}
+                      >
+                        Sign Out
+                      </button>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!authName.trim() || !authEmail.trim() || !authPassword.trim()) return;
+                        const nextUser = { name: authName.trim(), email: authEmail.trim() };
+                        setUser(nextUser);
+                        localStorage.setItem("fe_user", JSON.stringify(nextUser));
+                        setAuthName("");
+                        setAuthEmail("");
+                        setAuthPassword("");
+                      }}
+                      style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Full Name"
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        required
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 8,
+                          border: "1px solid var(--border)",
+                          background: "var(--surface-2)",
+                          color: "var(--text)",
+                          fontSize: 14,
+                        }}
+                      />
+                      <input
+                        type="email"
+                        placeholder="Email Address"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        required
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 8,
+                          border: "1px solid var(--border)",
+                          background: "var(--surface-2)",
+                          color: "var(--text)",
+                          fontSize: 14,
+                        }}
+                      />
+                      <input
+                        type="password"
+                        placeholder="Password"
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        required
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 8,
+                          border: "1px solid var(--border)",
+                          background: "var(--surface-2)",
+                          color: "var(--text)",
+                          fontSize: 14,
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        className="tiktok-cta"
+                        style={{ justifyContent: "center", padding: "11px 16px" }}
+                      >
+                        Sign Up
+                      </button>
+                    </form>
+                  )}
+                </div>
               </div>
             )}
           </>

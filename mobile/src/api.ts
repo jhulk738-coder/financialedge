@@ -1,10 +1,26 @@
 import type { FullPost, HomeData, PostItem } from "./types";
 
-const BASE_URL = "https://financialedge.com.ng";
+const BASE_URLS = [
+  "https://financialedge.com.ng",
+  "https://financialedge-nine.vercel.app",
+];
+
+async function fetchWithFallback(path: string): Promise<Response> {
+  let lastError: unknown;
+  for (const base of BASE_URLS) {
+    try {
+      const res = await fetch(`${base}${path}`);
+      if (res.ok) return res;
+      lastError = new Error(`HTTP ${res.status} from ${base}`);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Network error");
+}
 
 export async function fetchHomeData(): Promise<HomeData> {
-  const res = await fetch(`${BASE_URL}/api/mobile/home`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithFallback("/api/mobile/home");
   return res.json();
 }
 
@@ -12,16 +28,16 @@ export async function fetchCategoryPosts(
   slug: string,
   page = 1
 ): Promise<{ posts: PostItem[]; total: number; page: number; totalPages: number }> {
-  const res = await fetch(`${BASE_URL}/api/mobile/category/${encodeURIComponent(slug)}?page=${page}&limit=20`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithFallback(
+    `/api/mobile/category/${encodeURIComponent(slug)}?page=${page}&limit=20`
+  );
   return res.json();
 }
 
 export async function fetchPostDetail(
   slug: string
 ): Promise<{ post: FullPost; related: PostItem[] }> {
-  const res = await fetch(`${BASE_URL}/api/mobile/post/${encodeURIComponent(slug)}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithFallback(`/api/mobile/post/${encodeURIComponent(slug)}`);
   return res.json();
 }
 
