@@ -41,3 +41,15 @@ export interface HomeData {
   streamPosts: PostItem[];
   videos: VideoItem[];
 }
+
+export interface MarketIndex {
+  symbol: string;
+  value: number;
+  change: number;
+}
+
+export interface MarketExchange {
+  exchange: string;
+  color: string;
+  indices: MarketIndex[];
+}

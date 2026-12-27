@@ -41,6 +41,14 @@ export async function fetchPostDetail(
   return res.json();
 }
 
+export async function fetchMarketsData(): Promise<{
+  updatedAt: string;
+  markets: import("./types").MarketExchange[];
+}> {
+  const res = await fetchWithFallback("/api/mobile/markets");
+  return res.json();
+}
+
 export function formatShortDate(dateStr?: string | null): string {
   if (!dateStr) return "";
   const d = new Date(dateStr);

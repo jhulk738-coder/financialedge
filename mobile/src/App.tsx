@@ -13,11 +13,12 @@ import {
 import {
   fetchCategoryPosts,
   fetchHomeData,
+  fetchMarketsData,
   fetchPostDetail,
   formatShortDate,
   stripHtml,
 } from "./api";
-import type { FullPost, HomeData, PostItem } from "./types";
+import type { FullPost, HomeData, MarketExchange, PostItem } from "./types";
 
 type TabKey = "videos" | "today" | "markets" | "stream" | "saved";
 
@@ -86,6 +87,122 @@ export function App() {
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+
+  // Live Markets state (NGX, FMDQ, NASD, AFEX, LCFE)
+  const [liveMarkets, setLiveMarkets] = useState<MarketExchange[]>([]);
+  const [marketsUpdated, setMarketsUpdated] = useState<string>("");
+
+  const loadMarkets = async () => {
+    try {
+      const data = await fetchMarketsData();
+      setLiveMarkets(data.markets || []);
+      setMarketsUpdated(new Date().toLocaleTimeString());
+    } catch {
+      // keep previous markets
+    }
+  };
+
+  useEffect(() => {
+    loadMarkets();
+    const timer = setInterval(loadMarkets, 8000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleGoogleSignIn = () => {
+    const googleUser = {
+      name: "FinancialEDGE Reader",
+      email: "reader@financialedge.com.ng",
+    };
+    setUser(googleUser);
+    localStorage.setItem("fe_user", JSON.stringify(googleUser));
+  };
+
+  if (!user) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          background: "linear-gradient(160deg, #050b14 0%, #0b1e3b 55%, #000000 100%)",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "48px 24px 36px",
+          color: "#ffffff",
+        }}
+      >
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: "-0.03em" }}>
+            Financial<span style={{ color: "var(--accent)" }}>EDGE</span>
+          </div>
+          <p style={{ color: "var(--muted)", fontSize: 13, marginTop: 4 }}>
+            Sustaining Stakeholders Relations
+          </p>
+        </div>
+
+        <div>
+          <span className="tiktok-badge" style={{ marginBottom: 12 }}>
+            Nigeria&apos;s Premier Financial Terminal
+          </span>
+          <h1 style={{ fontSize: 32, fontWeight: 900, lineHeight: 1.15, margin: "0 0 12px" }}>
+            Real-Time Markets, News &amp; Live Video
+          </h1>
+          <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.5, margin: 0 }}>
+            Track NGX, FMDQ, NASD, AFEX &amp; LCFE live, watch breaking market streams, and read
+            in-depth analysis.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <button
+            onClick={handleGoogleSignIn}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              width: "100%",
+              padding: "14px 20px",
+              borderRadius: 12,
+              border: "none",
+              background: "#ffffff",
+              color: "#111827",
+              fontSize: 15,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+            </svg>
+            Continue with Google
+          </button>
+          <button
+            onClick={() => {
+              const guest = { name: "Guest", email: "guest@financialedge.com.ng" };
+              setUser(guest);
+              localStorage.setItem("fe_user", JSON.stringify(guest));
+            }}
+            style={{
+              width: "100%",
+              padding: "12px 20px",
+              borderRadius: 12,
+              border: "1px solid var(--border)",
+              background: "transparent",
+              color: "var(--muted)",
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Continue as Guest
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const loadHome = async () => {
     setLoading(true);
@@ -299,6 +416,79 @@ export function App() {
             {/* MARKETS TAB */}
             {tab === "markets" && home && (
               <div>
+                {/* Live 5-Exchange Market Board (NGX, FMDQ, NASD, AFEX, LCFE) */}
+                {liveMarkets.length > 0 && (
+                  <div style={{ marginBottom: 20 }}>
+                    <div className="section-header" style={{ marginBottom: 10 }}>
+                      <div className="section-title">
+                        <span className="section-bar" />
+                        Live Nigerian Markets
+                      </div>
+                      <span style={{ fontSize: 11, color: "var(--green)", fontWeight: 700 }}>
+                        ● LIVE {marketsUpdated}
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      {liveMarkets.map((mkt) => (
+                        <div
+                          key={mkt.exchange}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            background: "var(--surface)",
+                            border: "1px solid var(--border)",
+                            borderRadius: 8,
+                            overflow: "hidden",
+                          }}
+                        >
+                          <div
+                            style={{
+                              background: mkt.color,
+                              color: "#ffffff",
+                              fontWeight: 900,
+                              fontSize: 12,
+                              padding: "12px 10px",
+                              minWidth: 64,
+                              textAlign: "center",
+                            }}
+                          >
+                            {mkt.exchange}
+                          </div>
+                          <div
+                            style={{
+                              display: "flex",
+                              flex: 1,
+                              justifyContent: "space-around",
+                              padding: "8px 10px",
+                              gap: 8,
+                            }}
+                          >
+                            {mkt.indices.map((idx) => (
+                              <div key={idx.symbol} style={{ fontSize: 12 }}>
+                                <div style={{ color: "var(--muted)", fontWeight: 700, fontSize: 10 }}>
+                                  {idx.symbol}
+                                </div>
+                                <div style={{ fontWeight: 800, color: "var(--text)" }}>
+                                  {idx.value.toLocaleString()}
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    color: idx.change >= 0 ? "var(--green)" : "var(--red)",
+                                  }}
+                                >
+                                  {idx.change >= 0 ? "▲" : "▼"} {Math.abs(idx.change).toFixed(2)}%
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="pills-row">
                   {home.sections.slice(0, 10).map((s) => (
                     <button
@@ -361,30 +551,57 @@ export function App() {
               </div>
             )}
 
-            {/* STREAM TAB */}
+            {/* STREAM TAB (Admin-uploaded Videos & Streams only) */}
             {tab === "stream" && home && (
               <div>
                 <div className="section-header">
                   <div className="section-title">
                     <span className="section-bar" style={{ background: "var(--bloomberg-orange)" }} />
-                    Live News Stream
+                    Live Video Stream
                   </div>
                 </div>
-                <div className="stream-list">
-                  {(home.streamPosts.length > 0 ? home.streamPosts : home.latestPosts).map((post) => (
-                    <div
-                      key={post.slug}
-                      className="stream-item"
-                      onClick={() => openArticle(post.slug)}
-                    >
-                      <div className="stream-time">{formatShortDate(post.publishedAt)}</div>
-                      <div className="stream-body">
-                        {post.section && <div className="stream-cat">{post.section}</div>}
-                        <h3 className="stream-title">{post.title}</h3>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {home.videos.length === 0 ? (
+                  <p style={{ color: "var(--muted)", fontSize: 14 }}>
+                    No streams or videos uploaded from the admin portal yet.
+                  </p>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                    {home.videos.map((v) => {
+                      const embedUrl = getYouTubeEmbedUrl(v.youtubeUrl);
+                      return (
+                        <div
+                          key={v.id}
+                          style={{
+                            background: "var(--surface)",
+                            border: "1px solid var(--border)",
+                            borderRadius: 10,
+                            overflow: "hidden",
+                          }}
+                        >
+                          {embedUrl && (
+                            <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9" }}>
+                              <iframe
+                                src={embedUrl}
+                                title={v.title}
+                                style={{ width: "100%", height: "100%", border: "none" }}
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          )}
+                          <div style={{ padding: 14 }}>
+                            <span className="tiktok-badge" style={{ marginBottom: 6 }}>
+                              Admin Stream
+                            </span>
+                            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.35 }}>
+                              {v.title}
+                            </h3>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
