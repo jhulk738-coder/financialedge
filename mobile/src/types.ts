@@ -1,0 +1,43 @@
+export interface PostItem {
+  slug: string;
+  title: string;
+  description?: string | null;
+  featuredImage?: string | null;
+  section?: string | null;
+  sectionSlug?: string | null;
+  author?: string | null;
+  publishedAt?: string | null;
+}
+
+export interface FullPost extends PostItem {
+  contentHtml?: string | null;
+}
+
+export interface SectionInfo {
+  section: string;
+  slug: string;
+  count: number;
+}
+
+export interface CategoryBlock {
+  section: string;
+  slug: string;
+  count: number;
+  posts: PostItem[];
+}
+
+export interface VideoItem {
+  id: string;
+  title: string;
+  youtubeUrl: string;
+}
+
+export interface HomeData {
+  latestPosts: PostItem[];
+  sections: SectionInfo[];
+  categoryBlocks: CategoryBlock[];
+  popularPosts: PostItem[];
+  editorsPicks: PostItem[];
+  streamPosts: PostItem[];
+  videos: VideoItem[];
+}
