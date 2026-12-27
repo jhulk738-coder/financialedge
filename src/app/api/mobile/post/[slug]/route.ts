@@ -14,7 +14,9 @@ export async function GET(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const related = await getRelatedPosts(post.slug, post.sectionSlug, 4);
+    const related = post.sectionSlug
+      ? await getRelatedPosts(post.slug, post.sectionSlug, 4)
+      : [];
     return NextResponse.json(
       { post, related },
       {
