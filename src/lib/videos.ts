@@ -130,11 +130,13 @@ export async function getVideoById(id: string): Promise<Video | null> {
 export async function createVideo(input: VideoInput): Promise<Video> {
   const db = getDb();
   const youtubeId = extractYouTubeId(input.youtubeUrl);
-  if (!youtubeId) {
-    throw new Error("Invalid YouTube URL");
+  const isDirectVideo = !youtubeId && (input.youtubeUrl.startsWith("/") || input.youtubeUrl.startsWith("http://") || input.youtubeUrl.startsWith("https://"));
+  if (!youtubeId && !isDirectVideo) {
+    throw new Error("Invalid video or YouTube URL");
   }
   
-  const thumbnailUrl = getYouTubeThumbnail(youtubeId);
+  const resolvedId = youtubeId || "uploaded";
+  const thumbnailUrl = youtubeId ? getYouTubeThumbnail(youtubeId) : null;
   
   const result = await db`
     INSERT INTO videos (
@@ -144,7 +146,7 @@ export async function createVideo(input: VideoInput): Promise<Video> {
       ${input.title}, 
       ${input.description || null}, 
       ${input.youtubeUrl}, 
-      ${youtubeId},
+      ${resolvedId},
       ${thumbnailUrl},
       ${input.status || 'active'}, 
       ${input.position || 'homepage'},
@@ -196,11 +198,12 @@ export async function updateVideo(id: string, input: Partial<VideoInput>): Promi
   
   if (input.youtubeUrl) {
     const newYoutubeId = extractYouTubeId(input.youtubeUrl);
-    if (!newYoutubeId) {
-      throw new Error("Invalid YouTube URL");
+    const isDirectVideo = !newYoutubeId && (input.youtubeUrl.startsWith("/") || input.youtubeUrl.startsWith("http://") || input.youtubeUrl.startsWith("https://"));
+    if (!newYoutubeId && !isDirectVideo) {
+      throw new Error("Invalid video or YouTube URL");
     }
-    youtubeId = newYoutubeId;
-    thumbnailUrl = getYouTubeThumbnail(newYoutubeId);
+    youtubeId = newYoutubeId || "uploaded";
+    thumbnailUrl = newYoutubeId ? getYouTubeThumbnail(newYoutubeId) : null;
   }
   
   const result = await db`

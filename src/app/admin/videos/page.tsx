@@ -23,6 +23,36 @@ export default function VideosAdminPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+
+  const handleVideoFileUpload = async (file: File) => {
+    setUploadingVideo(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      let res = await fetch("/api/admin/upload/cloudinary", { method: "POST", body: fd });
+      if (!res.ok) {
+        res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || "Video upload failed");
+      }
+      const data = await res.json();
+      const uploadedUrl = data.url || data.secure_url;
+      if (!uploadedUrl) throw new Error("No URL returned from upload");
+      setFormData((prev) => ({
+        ...prev,
+        youtubeUrl: uploadedUrl,
+        title: prev.title || file.name.replace(/\.[^/.]+$/, ""),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload video");
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
 
   const [formData, setFormData] = useState({
     title: "",
@@ -275,20 +305,35 @@ export default function VideosAdminPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                {/* YouTube URL */}
+                {/* Video File Upload or URL */}
                 <div>
                   <label className="block text-sm font-medium mb-1">
-                    YouTube URL *
+                    Upload Video File or Paste Video / YouTube URL *
                   </label>
+                  <div className="mb-2 flex items-center gap-2">
+                    <label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium hover:bg-secondary/80">
+                      <input
+                        type="file"
+                        accept="video/*"
+                        className="hidden"
+                        disabled={uploadingVideo}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleVideoFileUpload(f);
+                        }}
+                      />
+                      {uploadingVideo ? "Uploading video..." : "📁 Upload Video from Device"}
+                    </label>
+                  </div>
                   <input
-                    type="url"
+                    type="text"
                     required
                     value={formData.youtubeUrl}
                     onChange={(e) => {
                       const url = e.target.value;
                       setFormData({ ...formData, youtubeUrl: url });
                     }}
-                    placeholder="https://youtube.com/watch?v=... or https://youtu.be/..."
+                    placeholder="Uploaded video URL or https://youtube.com/watch?v=..."
                     className="w-full rounded-lg border border-border bg-background px-3 py-2"
                   />
                   {formData.youtubeUrl && extractVideoId(formData.youtubeUrl) && (
@@ -296,15 +341,15 @@ export default function VideosAdminPage() {
                       ✓ Valid YouTube URL detected
                     </p>
                   )}
-                  {formData.youtubeUrl && !extractVideoId(formData.youtubeUrl) && (
-                    <p className="text-xs text-red-500 mt-1">
-                      ✗ Invalid YouTube URL
+                  {formData.youtubeUrl && !extractVideoId(formData.youtubeUrl) && (formData.youtubeUrl.startsWith("/") || formData.youtubeUrl.startsWith("http")) && (
+                    <p className="text-xs text-green-500 mt-1">
+                      ✓ Direct video URL ready
                     </p>
                   )}
                 </div>
 
                 {/* Preview */}
-                {formData.youtubeUrl && extractVideoId(formData.youtubeUrl) && (
+                {formData.youtubeUrl && extractVideoId(formData.youtubeUrl) ? (
                   <div className="aspect-video bg-secondary rounded-lg overflow-hidden">
                     <iframe
                       src={`https://www.youtube.com/embed/${extractVideoId(formData.youtubeUrl)}`}
@@ -314,7 +359,16 @@ export default function VideosAdminPage() {
                       allowFullScreen
                     />
                   </div>
-                )}
+                ) : formData.youtubeUrl && (formData.youtubeUrl.startsWith("/") || formData.youtubeUrl.startsWith("http")) ? (
+                  <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                    <video
+                      src={formData.youtubeUrl}
+                      controls
+                      playsInline
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                ) : null}
 
                 {/* Title */}
                 <div>

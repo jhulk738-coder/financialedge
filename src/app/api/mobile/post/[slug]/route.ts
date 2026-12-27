@@ -18,7 +18,16 @@ export async function GET(
       ? await getRelatedPosts(post.slug, post.sectionSlug, 4)
       : [];
     return NextResponse.json(
-      { post, related },
+      {
+        post: {
+          ...post,
+          contentHtml:
+            (post as unknown as { contentHtml?: string; content?: string }).contentHtml ||
+            (post as unknown as { content?: string }).content ||
+            "",
+        },
+        related,
+      },
       {
         headers: {
           "Access-Control-Allow-Origin": "*",

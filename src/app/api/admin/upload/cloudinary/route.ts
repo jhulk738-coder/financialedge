@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     uploadForm.append("folder", "financialedge");
 
     const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
       {
         method: "POST",
         body: uploadForm,
