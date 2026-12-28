@@ -24,31 +24,90 @@ export default function VideosAdminPage() {
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const handleVideoFileUpload = async (file: File) => {
     setUploadingVideo(true);
+    setUploadProgress(0);
+    setUploadError(null);
     setError(null);
     try {
+      // 1. Get a short-lived upload signature from the server (avoids Vercel 4.5MB body limit)
+      const signRes = await fetch("/api/admin/upload/cloudinary/sign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ folder: "financialedge/videos" }),
+      });
+
+      if (!signRes.ok) {
+        const errData = await signRes.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to initialize video upload");
+      }
+
+      const { cloudName, apiKey, timestamp, signature, folder } =
+        await signRes.json();
+
+      // 2. Upload the video directly from the browser to Cloudinary with progress
       const fd = new FormData();
       fd.append("file", file);
-      let res = await fetch("/api/admin/upload/cloudinary", { method: "POST", body: fd });
-      if (!res.ok) {
-        res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-      }
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || "Video upload failed");
-      }
-      const data = await res.json();
-      const uploadedUrl = data.url || data.secure_url;
-      if (!uploadedUrl) throw new Error("No URL returned from upload");
+      fd.append("api_key", apiKey);
+      fd.append("timestamp", String(timestamp));
+      fd.append("signature", signature);
+      fd.append("folder", folder);
+
+      const uploadedUrl = await new Promise<string>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(
+          "POST",
+          `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`
+        );
+
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            setUploadProgress(Math.round((event.loaded / event.total) * 100));
+          }
+        };
+
+        xhr.onload = () => {
+          let data: Record<string, any> = {};
+          try {
+            data = JSON.parse(xhr.responseText);
+          } catch {
+            // non-JSON response
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            const url = data.secure_url || data.url;
+            if (!url) {
+              reject(new Error("No URL returned from Cloudinary"));
+            } else {
+              resolve(url);
+            }
+          } else {
+            const msg =
+              data?.error?.message ||
+              `Video upload failed (HTTP ${xhr.status})`;
+            reject(new Error(msg));
+          }
+        };
+
+        xhr.onerror = () => {
+          reject(new Error("Network error while uploading video"));
+        };
+
+        xhr.send(fd);
+      });
+
       setFormData((prev) => ({
         ...prev,
         youtubeUrl: uploadedUrl,
         title: prev.title || file.name.replace(/\.[^/.]+$/, ""),
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to upload video");
+      const message =
+        err instanceof Error ? err.message : "Failed to upload video";
+      setUploadError(message);
+      setError(message);
     } finally {
       setUploadingVideo(false);
     }
@@ -83,6 +142,8 @@ export default function VideosAdminPage() {
 
   const openCreateModal = () => {
     setEditingVideo(null);
+    setUploadError(null);
+    setUploadProgress(0);
     setFormData({
       title: "",
       description: "",
@@ -96,6 +157,8 @@ export default function VideosAdminPage() {
 
   const openEditModal = (video: Video) => {
     setEditingVideo(video);
+    setUploadError(null);
+    setUploadProgress(0);
     setFormData({
       title: video.title,
       description: video.description || "",
@@ -110,6 +173,8 @@ export default function VideosAdminPage() {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingVideo(null);
+    setUploadError(null);
+    setUploadProgress(0);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -310,20 +375,38 @@ export default function VideosAdminPage() {
                   <label className="block text-sm font-medium mb-1">
                     Upload Video File or Paste Video / YouTube URL *
                   </label>
-                  <div className="mb-2 flex items-center gap-2">
-                    <label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium hover:bg-secondary/80">
-                      <input
-                        type="file"
-                        accept="video/*"
-                        className="hidden"
-                        disabled={uploadingVideo}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) handleVideoFileUpload(f);
-                        }}
-                      />
-                      {uploadingVideo ? "Uploading video..." : "📁 Upload Video from Device"}
-                    </label>
+                  <div className="mb-2 flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium hover:bg-secondary/80">
+                        <input
+                          type="file"
+                          accept="video/*"
+                          className="hidden"
+                          disabled={uploadingVideo}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            if (f) handleVideoFileUpload(f);
+                          }}
+                        />
+                        {uploadingVideo
+                          ? `Uploading video... ${uploadProgress}%`
+                          : "📁 Upload Video from Device"}
+                      </label>
+                    </div>
+                    {uploadingVideo && (
+                      <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-accent transition-all duration-150"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
+                    )}
+                    {uploadError && (
+                      <div className="bg-red-500/10 border border-red-500 text-red-500 px-3 py-2 rounded-lg text-xs">
+                        {uploadError}
+                      </div>
+                    )}
                   </div>
                   <input
                     type="text"
