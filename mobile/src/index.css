@@ -492,7 +492,7 @@ body {
 
 /* TikTok-style Vertical Video Feed */
 .tiktok-feed {
-  height: calc(100vh - 64px);
+  height: calc(100vh - 150px);
   width: 100%;
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
@@ -506,7 +506,7 @@ body {
 
 .tiktok-slide {
   position: relative;
-  height: calc(100vh - 64px);
+  height: calc(100vh - 150px);
   width: 100%;
   scroll-snap-align: start;
   scroll-snap-stop: always;

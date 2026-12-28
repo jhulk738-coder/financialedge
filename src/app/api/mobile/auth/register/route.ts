@@ -25,12 +25,21 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
     const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const email =
+      typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
     const password = typeof body?.password === "string" ? body.password : "";
 
-    if (!name || !phone || !password) {
+    if (!name || !email || !phone || !password) {
       return NextResponse.json(
-        { error: "Name, phone number, and password are required." },
+        { error: "Name, email, phone number, and password are required." },
+        { status: 400, headers: CORS_HEADERS }
+      );
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { error: "Please enter a valid email address." },
         { status: 400, headers: CORS_HEADERS }
       );
     }
@@ -48,28 +57,32 @@ export async function POST(request: NextRequest) {
       CREATE TABLE IF NOT EXISTS app_users (
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
+        email VARCHAR(255),
         phone VARCHAR(64) UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `;
+    await db`ALTER TABLE app_users ADD COLUMN IF NOT EXISTS email VARCHAR(255)`;
 
     const existing = await db`
-      SELECT id FROM app_users WHERE phone = ${phone} LIMIT 1
+      SELECT id FROM app_users
+      WHERE phone = ${phone} OR LOWER(email) = ${email}
+      LIMIT 1
     `;
     if (existing.length > 0) {
       return NextResponse.json(
-        { error: "An account with this phone number already exists. Please log in." },
+        { error: "An account with this phone number or email already exists. Please log in." },
         { status: 409, headers: CORS_HEADERS }
       );
     }
 
     const passwordHash = hashPassword(password);
     const inserted = await db`
-      INSERT INTO app_users (name, phone, password_hash)
-      VALUES (${name}, ${phone}, ${passwordHash})
-      RETURNING id, name, phone, created_at
+      INSERT INTO app_users (name, email, phone, password_hash)
+      VALUES (${name}, ${email}, ${phone}, ${passwordHash})
+      RETURNING id, name, email, phone, created_at
     `;
 
     const row = inserted[0];
@@ -78,7 +91,7 @@ export async function POST(request: NextRequest) {
         user: {
           id: String(row.id),
           name: String(row.name),
-          email: String(row.phone),
+          email: String(row.email || ""),
           phone: String(row.phone),
         },
       },

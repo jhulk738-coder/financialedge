@@ -24,13 +24,14 @@ async function fetchWithFallback(path: string, init?: RequestInit): Promise<Resp
 
 export async function registerUser(
   name: string,
+  email: string,
   phone: string,
   password: string
 ): Promise<import("./types").AuthUser> {
   const res = await fetchWithFallback("/api/mobile/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, phone, password }),
+    body: JSON.stringify({ name, email, phone, password }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -56,7 +57,9 @@ export async function loginUser(
 }
 
 export async function fetchHomeData(): Promise<HomeData> {
-  const res = await fetchWithFallback("/api/mobile/home");
+  const res = await fetchWithFallback(`/api/mobile/home?t=${Date.now()}`, {
+    cache: "no-store",
+  });
   return res.json();
 }
 

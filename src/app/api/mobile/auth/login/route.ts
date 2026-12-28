@@ -29,12 +29,17 @@ export async function OPTIONS() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const identifier =
+      typeof body?.phone === "string"
+        ? body.phone.trim()
+        : typeof body?.identifier === "string"
+        ? body.identifier.trim()
+        : "";
     const password = typeof body?.password === "string" ? body.password : "";
 
-    if (!phone || !password) {
+    if (!identifier || !password) {
       return NextResponse.json(
-        { error: "Phone number and password are required." },
+        { error: "Phone number (or email) and password are required." },
         { status: 400, headers: CORS_HEADERS }
       );
     }
@@ -45,23 +50,25 @@ export async function POST(request: NextRequest) {
       CREATE TABLE IF NOT EXISTS app_users (
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
+        email VARCHAR(255),
         phone VARCHAR(64) UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `;
+    await db`ALTER TABLE app_users ADD COLUMN IF NOT EXISTS email VARCHAR(255)`;
 
     const result = await db`
-      SELECT id, name, phone, password_hash
+      SELECT id, name, email, phone, password_hash
       FROM app_users
-      WHERE phone = ${phone}
+      WHERE phone = ${identifier} OR LOWER(email) = ${identifier.toLowerCase()}
       LIMIT 1
     `;
 
     if (result.length === 0) {
       return NextResponse.json(
-        { error: "Invalid phone number or password." },
+        { error: "Invalid phone number/email or password." },
         { status: 401, headers: CORS_HEADERS }
       );
     }
@@ -69,7 +76,7 @@ export async function POST(request: NextRequest) {
     const user = result[0];
     if (!verifyPassword(password, String(user.password_hash))) {
       return NextResponse.json(
-        { error: "Invalid phone number or password." },
+        { error: "Invalid phone number/email or password." },
         { status: 401, headers: CORS_HEADERS }
       );
     }
@@ -79,7 +86,7 @@ export async function POST(request: NextRequest) {
         user: {
           id: String(user.id),
           name: String(user.name),
-          email: String(user.phone),
+          email: String(user.email || ""),
           phone: String(user.phone),
         },
       },

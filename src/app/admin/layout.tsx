@@ -12,6 +12,7 @@ const navItems = [
   { href: "/admin/categories", label: "Categories", icon: "🏷️" },
   { href: "/admin/media", label: "Media", icon: "🖼️" },
   { href: "/admin/videos", label: "Videos", icon: "🎬" },
+  { href: "/admin/users", label: "Users", icon: "👥" },
   { href: "/admin/adverts", label: "Adverts", icon: "📢" },
   { href: "/admin/adverts/report", label: "Advert Reports", icon: "📋" },
   { href: "/admin/analytics", label: "Analytics", icon: "📈" },

@@ -9,6 +9,10 @@ import {
   MessageCircle,
   RefreshCw,
   Play,
+  Mail,
+  Phone,
+  LogOut,
+  User,
 } from "lucide-react";
 import {
   fetchCategoryPosts,
@@ -97,6 +101,7 @@ export function App() {
   });
   const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
   const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
   const [authPhone, setAuthPhone] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
@@ -116,9 +121,11 @@ export function App() {
     }
   };
 
-  const loadHome = async () => {
-    setLoading(true);
-    setError(null);
+  const loadHome = async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const data = await fetchHomeData();
       setHome(data);
@@ -126,9 +133,13 @@ export function App() {
         setSelectedSector(data.sections[0].slug);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load news");
+      if (!silent) {
+        setError(e instanceof Error ? e.message : "Failed to load news");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
@@ -140,8 +151,28 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    loadHome();
+    loadHome(false);
+    // Auto-refresh videos/news every 15s and whenever app returns to foreground
+    const refreshTimer = setInterval(() => loadHome(true), 15000);
+    const onFocus = () => loadHome(true);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") loadHome(true);
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(refreshTimer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
+
+  // Immediately refresh videos when switching to Videos or Stream tab
+  useEffect(() => {
+    if (user && (tab === "videos" || tab === "stream")) {
+      loadHome(true);
+    }
+  }, [user, tab]);
 
   useEffect(() => {
     if (!user || tab !== "markets" || !selectedSector) return;
@@ -156,8 +187,9 @@ export function App() {
     e.preventDefault();
     setAuthError(null);
     const phone = authPhone.trim();
+    const email = authEmail.trim().toLowerCase();
     const name = authName.trim();
-    if (!phone || !authPassword || (authMode === "signup" && !name)) {
+    if (!phone || !authPassword || (authMode === "signup" && (!name || !email))) {
       setAuthError("Please fill in all required fields.");
       return;
     }
@@ -166,7 +198,7 @@ export function App() {
     try {
       const nextUser =
         authMode === "signup"
-          ? await registerUser(name, phone, authPassword)
+          ? await registerUser(name, email, phone, authPassword)
           : await loginUser(phone, authPassword);
       setUser(nextUser);
       try {
@@ -175,10 +207,12 @@ export function App() {
         // ignore storage errors
       }
       setAuthName("");
+      setAuthEmail("");
       setAuthPhone("");
       setAuthPassword("");
       setAuthError(null);
       setTab("videos");
+      loadHome(true);
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : "Authentication failed. Please try again."
@@ -299,25 +333,42 @@ export function App() {
             style={{ display: "flex", flexDirection: "column", gap: 10 }}
           >
             {authMode === "signup" && (
-              <input
-                type="text"
-                placeholder="Username"
-                value={authName}
-                onChange={(e) => setAuthName(e.target.value)}
-                required
-                style={{
-                  padding: "12px 14px",
-                  borderRadius: 10,
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  background: "rgba(255,255,255,0.08)",
-                  color: "#ffffff",
-                  fontSize: 14,
-                }}
-              />
+              <>
+                <input
+                  type="text"
+                  placeholder="Username"
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  required
+                  style={{
+                    padding: "12px 14px",
+                    borderRadius: 10,
+                    border: "1px solid rgba(255,255,255,0.2)",
+                    background: "rgba(255,255,255,0.08)",
+                    color: "#ffffff",
+                    fontSize: 14,
+                  }}
+                />
+                <input
+                  type="email"
+                  placeholder="Email Address"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  required
+                  style={{
+                    padding: "12px 14px",
+                    borderRadius: 10,
+                    border: "1px solid rgba(255,255,255,0.2)",
+                    background: "rgba(255,255,255,0.08)",
+                    color: "#ffffff",
+                    fontSize: 14,
+                  }}
+                />
+              </>
             )}
             <input
-              type="tel"
-              placeholder="Phone Number"
+              type={authMode === "signup" ? "tel" : "text"}
+              placeholder={authMode === "signup" ? "Phone Number" : "Phone Number or Email"}
               value={authPhone}
               onChange={(e) => setAuthPhone(e.target.value)}
               required
@@ -446,11 +497,10 @@ export function App() {
 
   return (
     <div className="app-shell">
-      {/* Top Bloomberg-style Header + Ticker (hidden on full-screen Videos landing) */}
-      {tab !== "videos" && (
-        <header className="top-header">
-          <div className="brand-bar">
-            <div className="brand-title">
+      {/* Top Bloomberg-style Header + Scrolling Ticker (shown on all tabs including Videos) */}
+      <header className="top-header">
+        <div className="brand-bar">
+          <div className="brand-title">
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               <img
                 src="/app-icon.png"
@@ -459,25 +509,24 @@ export function App() {
               />
               Financial<span>EDGE</span>
             </span>
-            </div>
-            <div className="live-pill">
-              <span className="live-dot" />
-              Live
-            </div>
           </div>
-          <div className="ticker-strip" aria-label="Market Ticker">
-            <div className="ticker-track">
-              {[...TICKERS, ...TICKERS].map((t, idx) => (
-                <div key={`${t.name}-${idx}`} className="ticker-item">
-                  <span className="ticker-name">{t.name}</span>
-                  <span className="ticker-val">{t.val}</span>
-                  <span className={t.up ? "ticker-up" : "ticker-down"}>{t.chg}</span>
-                </div>
-              ))}
-            </div>
+          <div className="live-pill">
+            <span className="live-dot" />
+            Live
           </div>
-        </header>
-      )}
+        </div>
+        <div className="ticker-strip" aria-label="Market Ticker">
+          <div className="ticker-track">
+            {[...TICKERS, ...TICKERS].map((t, idx) => (
+              <div key={`${t.name}-${idx}`} className="ticker-item">
+                <span className="ticker-name">{t.name}</span>
+                <span className="ticker-val">{t.val}</span>
+                <span className={t.up ? "ticker-up" : "ticker-down"}>{t.chg}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </header>
 
       {/* TikTok-style Videos Landing Feed */}
       {tab === "videos" && (
@@ -887,91 +936,176 @@ export function App() {
                     marginTop: 20,
                     background: "var(--surface)",
                     border: "1px solid var(--border)",
-                    borderRadius: 10,
-                    padding: 16,
+                    borderRadius: 16,
+                    overflow: "hidden",
                   }}
                 >
-                  <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>
-                    {user ? `Welcome, ${user.name}` : "Create FinancialEDGE Account"}
-                  </div>
-                  {user ? (
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ fontSize: 13, color: "var(--muted)" }}>{user.email}</span>
-                      <button
-                        className="icon-btn"
-                        onClick={handleSignOut}
-                      >
-                        Sign Out
-                      </button>
-                    </div>
-                  ) : (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (!authName.trim() || !authPhone.trim() || !authPassword.trim()) return;
-                        const nextUser = { name: authName.trim(), email: authPhone.trim() };
-                        setUser(nextUser);
-                        localStorage.setItem("fe_user", JSON.stringify(nextUser));
-                        setAuthName("");
-                        setAuthPhone("");
-                        setAuthPassword("");
+                  {/* Profile Banner */}
+                  <div
+                    style={{
+                      background: "linear-gradient(135deg, #0b1e3b 0%, #1a73e8 100%)",
+                      padding: "20px 18px 18px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 14,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: "50%",
+                        background: "rgba(255,255,255,0.18)",
+                        border: "2px solid rgba(255,255,255,0.45)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#ffffff",
+                        fontWeight: 900,
+                        fontSize: 22,
+                        flexShrink: 0,
                       }}
-                      style={{ display: "flex", flexDirection: "column", gap: 10 }}
                     >
-                      <input
-                        type="text"
-                        placeholder="Username"
-                        value={authName}
-                        onChange={(e) => setAuthName(e.target.value)}
-                        required
+                      {user.name && user.name !== "Guest" ? (
+                        user.name.trim().charAt(0).toUpperCase()
+                      ) : (
+                        <User size={24} />
+                      )}
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div
                         style={{
-                          padding: "10px 12px",
-                          borderRadius: 8,
-                          border: "1px solid var(--border)",
-                          background: "var(--surface-2)",
-                          color: "var(--text)",
-                          fontSize: 14,
+                          fontSize: 18,
+                          fontWeight: 800,
+                          color: "#ffffff",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
                         }}
-                      />
-                      <input
-                        type="tel"
-                        placeholder="Phone Number"
-                        value={authPhone}
-                        onChange={(e) => setAuthPhone(e.target.value)}
-                        required
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 8,
-                          border: "1px solid var(--border)",
-                          background: "var(--surface-2)",
-                          color: "var(--text)",
-                          fontSize: 14,
-                        }}
-                      />
-                      <input
-                        type="password"
-                        placeholder="Password"
-                        value={authPassword}
-                        onChange={(e) => setAuthPassword(e.target.value)}
-                        required
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 8,
-                          border: "1px solid var(--border)",
-                          background: "var(--surface-2)",
-                          color: "var(--text)",
-                          fontSize: 14,
-                        }}
-                      />
-                      <button
-                        type="submit"
-                        className="tiktok-cta"
-                        style={{ justifyContent: "center", padding: "11px 16px" }}
                       >
-                        Sign Up
-                      </button>
-                    </form>
-                  )}
+                        {user.name}
+                      </div>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          marginTop: 4,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.06em",
+                          color: "#ffffff",
+                          background:
+                            user.name === "Guest"
+                              ? "rgba(255,255,255,0.2)"
+                              : "rgba(34,197,94,0.3)",
+                          border: "1px solid rgba(255,255,255,0.25)",
+                          padding: "2px 9px",
+                          borderRadius: 999,
+                        }}
+                      >
+                        {user.name === "Guest" ? "Guest Reader" : "Verified Member"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Stats Row */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: "12px 16px",
+                        textAlign: "center",
+                        borderRight: "1px solid var(--border)",
+                      }}
+                    >
+                      <div style={{ fontSize: 18, fontWeight: 800, color: "var(--text)" }}>
+                        {saved.length}
+                      </div>
+                      <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
+                        Saved Stories
+                      </div>
+                    </div>
+                    <div style={{ padding: "12px 16px", textAlign: "center" }}>
+                      <div style={{ fontSize: 18, fontWeight: 800, color: "var(--green)" }}>
+                        Active
+                      </div>
+                      <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
+                        Account Status
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact Details */}
+                  <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
+                    {user.email && user.email !== "Guest Reader" && (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          fontSize: 13,
+                          color: "var(--text)",
+                          background: "var(--surface-2)",
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                        }}
+                      >
+                        <Mail size={16} color="var(--accent)" />
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {user.email}
+                        </span>
+                      </div>
+                    )}
+                    {user.phone && (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          fontSize: 13,
+                          color: "var(--text)",
+                          background: "var(--surface-2)",
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                        }}
+                      >
+                        <Phone size={16} color="var(--accent)" />
+                        <span>{user.phone}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      style={{
+                        marginTop: 4,
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                        padding: "11px 16px",
+                        borderRadius: 10,
+                        border: user.name === "Guest" ? "none" : "1px solid rgba(239,68,68,0.4)",
+                        background:
+                          user.name === "Guest"
+                            ? "var(--accent)"
+                            : "rgba(239,68,68,0.12)",
+                        color: user.name === "Guest" ? "#ffffff" : "#f87171",
+                        fontSize: 14,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <LogOut size={16} />
+                      {user.name === "Guest" ? "Sign In / Create Account" : "Sign Out"}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

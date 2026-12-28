@@ -136,6 +136,7 @@ CREATE INDEX IF NOT EXISTS idx_videos_sort_order ON videos(sort_order);
 CREATE TABLE IF NOT EXISTS app_users (
   id SERIAL PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
+  email VARCHAR(255),
   phone VARCHAR(64) UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
