@@ -11,6 +11,8 @@ export interface PostItem {
 
 export interface FullPost extends PostItem {
   contentHtml?: string | null;
+  html?: string | null;
+  content?: string | null;
 }
 
 export interface SectionInfo {

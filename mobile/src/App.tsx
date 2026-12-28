@@ -330,14 +330,16 @@ export function App() {
               Live
             </div>
           </div>
-          <div className="ticker-strip">
-            {TICKERS.map((t) => (
-              <div key={t.name} className="ticker-item">
-                <span className="ticker-name">{t.name}</span>
-                <span className="ticker-val">{t.val}</span>
-                <span className={t.up ? "ticker-up" : "ticker-down"}>{t.chg}</span>
-              </div>
-            ))}
+          <div className="ticker-strip" aria-label="Market Ticker">
+            <div className="ticker-track">
+              {[...TICKERS, ...TICKERS].map((t, idx) => (
+                <div key={`${t.name}-${idx}`} className="ticker-item">
+                  <span className="ticker-name">{t.name}</span>
+                  <span className="ticker-val">{t.val}</span>
+                  <span className={t.up ? "ticker-up" : "ticker-down"}>{t.chg}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </header>
       )}
@@ -914,7 +916,8 @@ export function App() {
                   dangerouslySetInnerHTML={{
                     __html:
                       article.post.contentHtml ||
-                      (article.post as unknown as { content?: string }).content ||
+                      article.post.html ||
+                      article.post.content ||
                       article.post.description ||
                       "",
                   }}

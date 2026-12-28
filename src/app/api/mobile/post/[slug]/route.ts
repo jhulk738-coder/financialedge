@@ -22,6 +22,7 @@ export async function GET(
         post: {
           ...post,
           contentHtml:
+            post.html ||
             (post as unknown as { contentHtml?: string; content?: string }).contentHtml ||
             (post as unknown as { content?: string }).content ||
             "",

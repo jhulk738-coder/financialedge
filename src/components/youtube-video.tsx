@@ -32,19 +32,43 @@ export function YouTubeVideo({ videoId, title, className = "" }: YouTubeVideoPro
 
 interface VideoCardProps {
   videoId: string;
+  youtubeUrl?: string | null;
   title: string;
   description?: string | null;
   thumbnailUrl?: string | null;
   className?: string;
 }
 
-export function VideoCard({ videoId, title, description, thumbnailUrl, className = "" }: VideoCardProps) {
+function isDirectVideo(videoId: string, youtubeUrl?: string | null): boolean {
+  if (!youtubeUrl) return false;
+  if (videoId === "uploaded") return true;
+  return !/(?:youtube\.com\/|youtu\.be\/)/i.test(youtubeUrl);
+}
+
+export function VideoCard({
+  videoId,
+  youtubeUrl,
+  title,
+  description,
+  thumbnailUrl,
+  className = "",
+}: VideoCardProps) {
   const [showPlayer, setShowPlayer] = useState(false);
+  const directVideo = isDirectVideo(videoId, youtubeUrl);
 
   return (
     <div className={`bg-card border border-border rounded-xl overflow-hidden hover:border-accent transition-all group ${className}`}>
-      <div className="relative aspect-video">
-        {showPlayer ? (
+      <div className="relative aspect-video bg-black">
+        {directVideo && youtubeUrl ? (
+          <video
+            src={youtubeUrl}
+            poster={thumbnailUrl || undefined}
+            controls
+            playsInline
+            preload="metadata"
+            className="w-full h-full object-contain bg-black"
+          />
+        ) : showPlayer ? (
           <YouTubeVideo videoId={videoId} title={title} className="rounded-none" />
         ) : (
           <>
@@ -89,6 +113,7 @@ interface VideoGridProps {
     title: string;
     description: string | null;
     youtubeId: string;
+    youtubeUrl?: string | null;
     thumbnailUrl: string | null;
   }>;
   className?: string;
@@ -105,6 +130,7 @@ export function VideoGrid({ videos, className = "" }: VideoGridProps) {
         <VideoCard
           key={video.id}
           videoId={video.youtubeId}
+          youtubeUrl={video.youtubeUrl}
           title={video.title}
           description={video.description}
           thumbnailUrl={video.thumbnailUrl}

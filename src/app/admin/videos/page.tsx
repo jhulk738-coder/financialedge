@@ -271,29 +271,42 @@ export default function VideosAdminPage() {
             key={video.id}
             className="bg-card border border-border rounded-xl overflow-hidden hover:border-accent transition-all"
           >
-            {/* Thumbnail */}
-            <div className="relative aspect-video bg-secondary">
-              {video.thumbnailUrl ? (
-                <img
-                  src={video.thumbnailUrl}
-                  alt={video.title}
-                  className="w-full h-full object-cover"
+            {/* Thumbnail / Player */}
+            <div className="relative aspect-video bg-black">
+              {video.youtubeId === "uploaded" || !extractVideoId(video.youtubeUrl) ? (
+                <video
+                  src={video.youtubeUrl}
+                  poster={video.thumbnailUrl || undefined}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-full object-contain bg-black"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <span className="text-4xl">🎬</span>
-                </div>
+                <>
+                  {video.thumbnailUrl ? (
+                    <img
+                      src={video.thumbnailUrl}
+                      alt={video.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-secondary">
+                      <span className="text-4xl">🎬</span>
+                    </div>
+                  )}
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 hover:opacity-100 transition-opacity">
+                    <a
+                      href={video.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition-colors"
+                    >
+                      ▶ Watch on YouTube
+                    </a>
+                  </div>
+                </>
               )}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 hover:opacity-100 transition-opacity">
-                <a
-                  href={video.youtubeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition-colors"
-                >
-                  ▶ Watch on YouTube
-                </a>
-              </div>
               {video.status === "inactive" && (
                 <div className="absolute top-2 right-2 bg-yellow-500 text-black text-xs px-2 py-1 rounded">
                   Inactive

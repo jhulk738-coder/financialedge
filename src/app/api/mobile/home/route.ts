@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getHomepageMagazineData, hasImportedContent } from "@/lib/db-content";
-import { getActiveVideosByPosition } from "@/lib/videos";
+import { getAllVideos } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +18,12 @@ export async function GET() {
       });
     }
 
-    const [magazine, videos] = await Promise.all([
+    const [magazine, allVideos] = await Promise.all([
       getHomepageMagazineData(),
-      getActiveVideosByPosition("homepage"),
+      getAllVideos(),
     ]);
+
+    const videos = allVideos.filter((v) => v.status === "active");
 
     return NextResponse.json(
       {
