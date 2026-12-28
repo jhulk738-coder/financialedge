@@ -16,9 +16,11 @@ import {
   fetchMarketsData,
   fetchPostDetail,
   formatShortDate,
+  loginUser,
+  registerUser,
   stripHtml,
 } from "./api";
-import type { FullPost, HomeData, MarketExchange, PostItem } from "./types";
+import type { AuthUser, FullPost, HomeData, MarketExchange, PostItem } from "./types";
 
 type TabKey = "videos" | "today" | "markets" | "stream" | "saved";
 
@@ -37,6 +39,15 @@ function getYouTubeEmbedUrl(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+function getCloudinaryVideoThumbnail(url?: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(.+)$/i);
+  if (!match) return null;
+  const [, prefix, rest] = match;
+  const withoutExt = rest.replace(/\.[a-z0-9]+(\?.*)?$/i, "");
+  return `${prefix}so_0,f_auto,q_auto,w_800/${withoutExt}.jpg`;
 }
 
 const TICKERS = [
@@ -75,8 +86,8 @@ export function App() {
     }
   });
 
-  // User Sign Up state
-  const [user, setUser] = useState<{ name: string; email: string } | null>(() => {
+  // User Auth state (backed by Neon PostgreSQL)
+  const [user, setUser] = useState<AuthUser | null>(() => {
     try {
       const raw = localStorage.getItem("fe_user");
       return raw ? JSON.parse(raw) : null;
@@ -84,9 +95,12 @@ export function App() {
       return null;
     }
   });
+  const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
   const [authName, setAuthName] = useState("");
   const [authPhone, setAuthPhone] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Live Markets state (NGX, FMDQ, NASD, AFEX, LCFE)
   const [liveMarkets, setLiveMarkets] = useState<MarketExchange[]>([]);
@@ -102,11 +116,89 @@ export function App() {
     }
   };
 
+  const loadHome = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchHomeData();
+      setHome(data);
+      if (data.sections.length > 0 && !selectedSector) {
+        setSelectedSector(data.sections[0].slug);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load news");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // All hooks MUST run unconditionally on every render (prevents black screen on sign up / sign out)
   useEffect(() => {
     loadMarkets();
     const timer = setInterval(loadMarkets, 8000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    loadHome();
+  }, []);
+
+  useEffect(() => {
+    if (!user || tab !== "markets" || !selectedSector) return;
+    setSectorLoading(true);
+    fetchCategoryPosts(selectedSector, 1)
+      .then((res) => setSectorPosts(res.posts || []))
+      .catch(() => setSectorPosts([]))
+      .finally(() => setSectorLoading(false));
+  }, [user, tab, selectedSector]);
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    const phone = authPhone.trim();
+    const name = authName.trim();
+    if (!phone || !authPassword || (authMode === "signup" && !name)) {
+      setAuthError("Please fill in all required fields.");
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const nextUser =
+        authMode === "signup"
+          ? await registerUser(name, phone, authPassword)
+          : await loginUser(phone, authPassword);
+      setUser(nextUser);
+      try {
+        localStorage.setItem("fe_user", JSON.stringify(nextUser));
+      } catch {
+        // ignore storage errors
+      }
+      setAuthName("");
+      setAuthPhone("");
+      setAuthPassword("");
+      setAuthError(null);
+      setTab("videos");
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Authentication failed. Please try again."
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSignOut = () => {
+    setActiveSlug(null);
+    setArticle(null);
+    setAuthError(null);
+    setUser(null);
+    try {
+      localStorage.removeItem("fe_user");
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   if (!user) {
     return (
@@ -141,7 +233,7 @@ export function App() {
           <span className="tiktok-badge" style={{ marginBottom: 12 }}>
             Nigeria&apos;s Premier Financial Terminal
           </span>
-          <h1 style={{ fontSize: 32, fontWeight: 900, lineHeight: 1.15, margin: "0 0 12px" }}>
+          <h1 style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.15, margin: "0 0 12px" }}>
             Real-Time Markets, News &amp; Live Video
           </h1>
           <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.5, margin: 0 }}>
@@ -151,34 +243,78 @@ export function App() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!authName.trim() || !authPhone.trim() || !authPassword.trim()) return;
-              const nextUser = { name: authName.trim(), email: authPhone.trim() };
-              setUser(nextUser);
-              localStorage.setItem("fe_user", JSON.stringify(nextUser));
-              setAuthName("");
-              setAuthPhone("");
-              setAuthPassword("");
+          {/* Sign Up / Log In Toggle */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              background: "rgba(255,255,255,0.08)",
+              borderRadius: 10,
+              padding: 4,
+              gap: 4,
             }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("signup");
+                setAuthError(null);
+              }}
+              style={{
+                padding: "9px 12px",
+                borderRadius: 8,
+                border: "none",
+                background: authMode === "signup" ? "var(--accent)" : "transparent",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: "pointer",
+              }}
+            >
+              Sign Up
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("login");
+                setAuthError(null);
+              }}
+              style={{
+                padding: "9px 12px",
+                borderRadius: 8,
+                border: "none",
+                background: authMode === "login" ? "var(--accent)" : "transparent",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: "pointer",
+              }}
+            >
+              Log In
+            </button>
+          </div>
+
+          <form
+            onSubmit={handleAuthSubmit}
             style={{ display: "flex", flexDirection: "column", gap: 10 }}
           >
-            <input
-              type="text"
-              placeholder="Username"
-              value={authName}
-              onChange={(e) => setAuthName(e.target.value)}
-              required
-              style={{
-                padding: "12px 14px",
-                borderRadius: 10,
-                border: "1px solid rgba(255,255,255,0.2)",
-                background: "rgba(255,255,255,0.08)",
-                color: "#ffffff",
-                fontSize: 14,
-              }}
-            />
+            {authMode === "signup" && (
+              <input
+                type="text"
+                placeholder="Username"
+                value={authName}
+                onChange={(e) => setAuthName(e.target.value)}
+                required
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: 10,
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  background: "rgba(255,255,255,0.08)",
+                  color: "#ffffff",
+                  fontSize: 14,
+                }}
+              />
+            )}
             <input
               type="tel"
               placeholder="Phone Number"
@@ -200,6 +336,7 @@ export function App() {
               value={authPassword}
               onChange={(e) => setAuthPassword(e.target.value)}
               required
+              minLength={4}
               style={{
                 padding: "12px 14px",
                 borderRadius: 10,
@@ -209,8 +346,23 @@ export function App() {
                 fontSize: 14,
               }}
             />
+            {authError && (
+              <div
+                style={{
+                  background: "rgba(239,68,68,0.16)",
+                  border: "1px solid rgba(239,68,68,0.6)",
+                  color: "#fca5a5",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                }}
+              >
+                {authError}
+              </div>
+            )}
             <button
               type="submit"
+              disabled={authLoading}
               style={{
                 width: "100%",
                 padding: "14px 20px",
@@ -220,17 +372,29 @@ export function App() {
                 color: "#ffffff",
                 fontSize: 15,
                 fontWeight: 700,
-                cursor: "pointer",
+                cursor: authLoading ? "not-allowed" : "pointer",
+                opacity: authLoading ? 0.7 : 1,
               }}
             >
-              Sign Up / Continue
+              {authLoading
+                ? authMode === "signup"
+                  ? "Creating account..."
+                  : "Logging in..."
+                : authMode === "signup"
+                ? "Create Account"
+                : "Log In"}
             </button>
           </form>
           <button
+            type="button"
             onClick={() => {
-              const guest = { name: "Guest", email: "Guest Reader" };
+              const guest: AuthUser = { name: "Guest", email: "Guest Reader" };
               setUser(guest);
-              localStorage.setItem("fe_user", JSON.stringify(guest));
+              try {
+                localStorage.setItem("fe_user", JSON.stringify(guest));
+              } catch {
+                // ignore
+              }
             }}
             style={{
               width: "100%",
@@ -250,35 +414,6 @@ export function App() {
       </div>
     );
   }
-
-  const loadHome = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchHomeData();
-      setHome(data);
-      if (data.sections.length > 0 && !selectedSector) {
-        setSelectedSector(data.sections[0].slug);
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load news");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadHome();
-  }, []);
-
-  useEffect(() => {
-    if (tab !== "markets" || !selectedSector) return;
-    setSectorLoading(true);
-    fetchCategoryPosts(selectedSector, 1)
-      .then((res) => setSectorPosts(res.posts || []))
-      .catch(() => setSectorPosts([]))
-      .finally(() => setSectorLoading(false));
-  }, [tab, selectedSector]);
 
   const openArticle = async (slug: string) => {
     setActiveSlug(slug);
@@ -365,14 +500,24 @@ export function App() {
                       allowFullScreen
                     />
                   ) : v.youtubeUrl ? (
-                    <video
-                      src={v.youtubeUrl.startsWith("/") ? `https://financialedge.com.ng${v.youtubeUrl}` : v.youtubeUrl}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      className="tiktok-iframe"
-                      style={{ objectFit: "contain", background: "#000" }}
-                    />
+                    (() => {
+                      const videoSrc = v.youtubeUrl.startsWith("/")
+                        ? `https://financialedge.com.ng${v.youtubeUrl}`
+                        : v.youtubeUrl;
+                      const posterUrl =
+                        v.thumbnailUrl || getCloudinaryVideoThumbnail(videoSrc) || undefined;
+                      return (
+                        <video
+                          src={videoSrc}
+                          poster={posterUrl}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          className="tiktok-iframe"
+                          style={{ objectFit: "contain", background: "#000" }}
+                        />
+                      );
+                    })()
                   ) : (
                     <div style={{ color: "var(--muted)", padding: 24, textAlign: "center" }}>
                       {v.title}
@@ -654,15 +799,25 @@ export function App() {
                               />
                             </div>
                           ) : v.youtubeUrl ? (
-                            <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#000" }}>
-                              <video
-                                src={v.youtubeUrl.startsWith("/") ? `https://financialedge.com.ng${v.youtubeUrl}` : v.youtubeUrl}
-                                controls
-                                playsInline
-                                preload="metadata"
-                                style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                              />
-                            </div>
+                            (() => {
+                              const videoSrc = v.youtubeUrl.startsWith("/")
+                                ? `https://financialedge.com.ng${v.youtubeUrl}`
+                                : v.youtubeUrl;
+                              const posterUrl =
+                                v.thumbnailUrl || getCloudinaryVideoThumbnail(videoSrc) || undefined;
+                              return (
+                                <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#000" }}>
+                                  <video
+                                    src={videoSrc}
+                                    poster={posterUrl}
+                                    controls
+                                    playsInline
+                                    preload="metadata"
+                                    style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                                  />
+                                </div>
+                              );
+                            })()
                           ) : null}
                           <div style={{ padding: 14 }}>
                             <span className="tiktok-badge" style={{ marginBottom: 6 }}>
@@ -744,10 +899,7 @@ export function App() {
                       <span style={{ fontSize: 13, color: "var(--muted)" }}>{user.email}</span>
                       <button
                         className="icon-btn"
-                        onClick={() => {
-                          setUser(null);
-                          localStorage.removeItem("fe_user");
-                        }}
+                        onClick={handleSignOut}
                       >
                         Sign Out
                       </button>

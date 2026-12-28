@@ -20,6 +20,9 @@ html,
 body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   background-color: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -30,6 +33,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   padding-bottom: 72px;
 }
 
@@ -373,9 +379,12 @@ body {
 .reader-overlay {
   position: fixed;
   inset: 0;
+  width: 100%;
+  max-width: 100vw;
   z-index: 60;
   background: var(--bg);
   overflow-y: auto;
+  overflow-x: hidden;
   padding-bottom: 40px;
 }
 
@@ -383,6 +392,8 @@ body {
   position: sticky;
   top: 0;
   z-index: 10;
+  width: 100%;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -408,32 +419,62 @@ body {
 
 .reader-content {
   padding: 16px;
+  width: 100%;
   max-width: 720px;
   margin: 0 auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
 }
 
 .reader-hero {
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 8px;
   margin-bottom: 16px;
+  display: block;
 }
 
 .reader-html {
+  width: 100%;
+  max-width: 100%;
   font-size: 16px;
   line-height: 1.7;
   color: #e5e7eb;
+  overflow-x: hidden;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+}
+
+.reader-html * {
+  max-width: 100% !important;
+  box-sizing: border-box;
 }
 
 .reader-html p {
   margin: 0 0 16px;
 }
 
-.reader-html img {
-  max-width: 100%;
+.reader-html img,
+.reader-html iframe,
+.reader-html video {
+  max-width: 100% !important;
   height: auto;
   border-radius: 6px;
+}
+
+.reader-html table {
+  display: block;
+  width: 100% !important;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reader-html pre {
+  white-space: pre-wrap;
+  overflow-x: auto;
 }
 
 .whatsapp-card {
@@ -484,11 +525,11 @@ body {
 
 .tiktok-overlay {
   position: absolute;
-  bottom: 0;
+  bottom: 58px;
   left: 0;
   right: 0;
-  padding: 48px 16px 20px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+  padding: 32px 16px 12px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.35) 65%, transparent 100%);
   pointer-events: none;
 }
 

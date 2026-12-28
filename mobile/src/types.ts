@@ -28,10 +28,18 @@ export interface CategoryBlock {
   posts: PostItem[];
 }
 
+export interface AuthUser {
+  id?: string;
+  name: string;
+  email: string;
+  phone?: string;
+}
+
 export interface VideoItem {
   id: string;
   title: string;
   youtubeUrl: string;
+  thumbnailUrl?: string | null;
 }
 
 export interface HomeData {

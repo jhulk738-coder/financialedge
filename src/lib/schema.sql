@@ -132,6 +132,16 @@ CREATE INDEX IF NOT EXISTS idx_videos_status ON videos(status);
 CREATE INDEX IF NOT EXISTS idx_videos_position ON videos(position);
 CREATE INDEX IF NOT EXISTS idx_videos_sort_order ON videos(sort_order);
 
+-- App Users table (mobile app sign up / login)
+CREATE TABLE IF NOT EXISTS app_users (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  phone VARCHAR(64) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Insert default SEO settings
 INSERT INTO seo_settings (id, site_title, site_description) 
 VALUES (1, 'FinancialEDGE', 'Nigeria\'s definitive market intelligence platform')

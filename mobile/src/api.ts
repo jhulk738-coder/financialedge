@@ -5,18 +5,54 @@ const BASE_URLS = [
   "https://financialedge-nine.vercel.app",
 ];
 
-async function fetchWithFallback(path: string): Promise<Response> {
+async function fetchWithFallback(path: string, init?: RequestInit): Promise<Response> {
   let lastError: unknown;
   for (const base of BASE_URLS) {
     try {
-      const res = await fetch(`${base}${path}`);
-      if (res.ok) return res;
+      const res = await fetch(`${base}${path}`, init);
+      // For auth POST calls, return 4xx responses directly so the UI shows the real validation error
+      if (res.ok || (init?.method && init.method !== "GET" && res.status >= 400 && res.status < 500)) {
+        return res;
+      }
       lastError = new Error(`HTTP ${res.status} from ${base}`);
     } catch (err) {
       lastError = err;
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Network error");
+}
+
+export async function registerUser(
+  name: string,
+  phone: string,
+  password: string
+): Promise<import("./types").AuthUser> {
+  const res = await fetchWithFallback("/api/mobile/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, phone, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Sign up failed. Please try again.");
+  }
+  return data.user;
+}
+
+export async function loginUser(
+  phone: string,
+  password: string
+): Promise<import("./types").AuthUser> {
+  const res = await fetchWithFallback("/api/mobile/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Login failed. Please check your details.");
+  }
+  return data.user;
 }
 
 export async function fetchHomeData(): Promise<HomeData> {

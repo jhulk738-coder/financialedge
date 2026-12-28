@@ -42,6 +42,16 @@ export function getYouTubeThumbnail(videoId: string): string {
   return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
 }
 
+// Get fast JPG thumbnail URL from a Cloudinary video URL
+export function getCloudinaryVideoThumbnail(url?: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(.+)$/i);
+  if (!match) return null;
+  const [, prefix, rest] = match;
+  const withoutExt = rest.replace(/\.[a-z0-9]+(\?.*)?$/i, "");
+  return `${prefix}so_0,f_auto,q_auto,w_800/${withoutExt}.jpg`;
+}
+
 // Get all videos
 export async function getAllVideos(): Promise<Video[]> {
   const db = getDb();
@@ -60,7 +70,7 @@ export async function getAllVideos(): Promise<Video[]> {
     description: row.description,
     youtubeUrl: String(row.youtubeurl),
     youtubeId: String(row.youtubeid),
-    thumbnailUrl: row.thumbnailurl,
+    thumbnailUrl: row.thumbnailurl || getCloudinaryVideoThumbnail(row.youtubeurl),
     status: String(row.status),
     position: String(row.position),
     sortOrder: Number(row.sortorder || 0),
@@ -88,7 +98,7 @@ export async function getActiveVideosByPosition(position: string): Promise<Video
     description: row.description,
     youtubeUrl: String(row.youtubeurl),
     youtubeId: String(row.youtubeid),
-    thumbnailUrl: row.thumbnailurl,
+    thumbnailUrl: row.thumbnailurl || getCloudinaryVideoThumbnail(row.youtubeurl),
     status: String(row.status),
     position: String(row.position),
     sortOrder: Number(row.sortorder || 0),
@@ -136,7 +146,9 @@ export async function createVideo(input: VideoInput): Promise<Video> {
   }
   
   const resolvedId = youtubeId || "uploaded";
-  const thumbnailUrl = youtubeId ? getYouTubeThumbnail(youtubeId) : null;
+  const thumbnailUrl = youtubeId
+    ? getYouTubeThumbnail(youtubeId)
+    : getCloudinaryVideoThumbnail(input.youtubeUrl);
   
   const result = await db`
     INSERT INTO videos (
@@ -203,7 +215,9 @@ export async function updateVideo(id: string, input: Partial<VideoInput>): Promi
       throw new Error("Invalid video or YouTube URL");
     }
     youtubeId = newYoutubeId || "uploaded";
-    thumbnailUrl = newYoutubeId ? getYouTubeThumbnail(newYoutubeId) : null;
+    thumbnailUrl = newYoutubeId
+      ? getYouTubeThumbnail(newYoutubeId)
+      : getCloudinaryVideoThumbnail(input.youtubeUrl);
   }
   
   const result = await db`

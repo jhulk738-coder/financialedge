@@ -45,6 +45,15 @@ function isDirectVideo(videoId: string, youtubeUrl?: string | null): boolean {
   return !/(?:youtube\.com\/|youtu\.be\/)/i.test(youtubeUrl);
 }
 
+function getCloudinaryVideoThumbnail(url?: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(.+)$/i);
+  if (!match) return null;
+  const [, prefix, rest] = match;
+  const withoutExt = rest.replace(/\.[a-z0-9]+(\?.*)?$/i, "");
+  return `${prefix}so_0,f_auto,q_auto,w_800/${withoutExt}.jpg`;
+}
+
 export function VideoCard({
   videoId,
   youtubeUrl,
@@ -55,6 +64,7 @@ export function VideoCard({
 }: VideoCardProps) {
   const [showPlayer, setShowPlayer] = useState(false);
   const directVideo = isDirectVideo(videoId, youtubeUrl);
+  const posterUrl = thumbnailUrl || getCloudinaryVideoThumbnail(youtubeUrl) || undefined;
 
   return (
     <div className={`bg-card border border-border rounded-xl overflow-hidden hover:border-accent transition-all group ${className}`}>
@@ -62,7 +72,7 @@ export function VideoCard({
         {directVideo && youtubeUrl ? (
           <video
             src={youtubeUrl}
-            poster={thumbnailUrl || undefined}
+            poster={posterUrl}
             controls
             playsInline
             preload="metadata"
