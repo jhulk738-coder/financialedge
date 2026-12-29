@@ -10,6 +10,7 @@ function safeRevalidateContent(slug?: string, categorySlugs?: string[]) {
     revalidateTag("categories", "max");
     revalidatePath("/");
     revalidatePath("/category");
+    revalidatePath("/sitemap.xml");
     if (slug) {
       revalidatePath(`/${slug}`);
     }

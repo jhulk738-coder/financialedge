@@ -23,6 +23,7 @@ import {
 
 const RESERVED = new Set(["about", "category", "post", "api", "_next", "favicon.ico", "admin"]);
 
+// Cached at Vercel's free CDN edge via Vercel-CDN-Cache-Control in next.config.ts
 export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {

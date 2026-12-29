@@ -3,6 +3,8 @@
 // so public pages don't hit Neon on every single visitor or crawler request.
 
 import { neon } from "@neondatabase/serverless";
+// Disabled to stay under Vercel Hobby Runtime Cache Writes limit (200K/mo);
+// caching is handled at the free ephemeral Vercel CDN layer via Vercel-CDN-Cache-Control headers.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const unstable_cache = <T extends (...args: any[]) => Promise<any>>(fn: T, _keys?: string[], _opts?: any): T => fn;
 import { formatCategoryName } from "./image-utils";

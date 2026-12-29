@@ -32,6 +32,7 @@ export async function GET(
       {
         headers: {
           "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800",
         },
       }
     );

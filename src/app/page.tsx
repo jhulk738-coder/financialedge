@@ -18,6 +18,8 @@ import {
 import { getHomepageMagazineData, hasImportedContent } from "@/lib/db-content";
 import { getActiveVideosByPosition } from "@/lib/videos";
 
+// Cached at Vercel's free CDN edge via Vercel-CDN-Cache-Control in next.config.ts
+// to avoid both ISR Writes (200K cap) and Runtime Cache Writes (200K cap).
 export const dynamic = "force-dynamic";
 
 async function getCachedHomepageVideos() {

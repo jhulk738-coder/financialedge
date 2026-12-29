@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSitemapPosts, listSections } from "@/lib/db-content";
 
+// Cached at Vercel's free CDN edge via Vercel-CDN-Cache-Control in next.config.ts
 export const dynamic = "force-dynamic";
 
 const BASE_URL = "https://financialedge.com.ng";
