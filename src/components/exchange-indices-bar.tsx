@@ -86,9 +86,9 @@ interface TickerBarProps {
   speed?: number; // pixels per second
 }
 
-function ExchangeTickerBar({ label, bgColor, labelColor, indices, speed = 90 }: TickerBarProps) {
+function ExchangeTickerBar({ label, bgColor, labelColor, indices, speed = 46 }: TickerBarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [duration, setDuration] = useState(14);
+  const [duration, setDuration] = useState(20);
   const [isPaused, setIsPaused] = useState(false);
 
   const displayContent = [...indices, ...indices, ...indices];
@@ -164,7 +164,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-blue-900"
         labelColor="bg-blue-600"
         indices={ngxIndices}
-        speed={90}
+        speed={46}
       />
 
       {/* 2. FMDQ Exchange */}
@@ -173,7 +173,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-purple-900"
         labelColor="bg-purple-600"
         indices={fmdqIndices}
-        speed={95}
+        speed={46}
       />
 
       {/* 3. NASD - National Association of Securities Dealers */}
@@ -182,7 +182,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-green-900"
         labelColor="bg-green-600"
         indices={nasdIndices}
-        speed={85}
+        speed={46}
       />
 
       {/* 4. AFEX Commodities Exchange */}
@@ -191,7 +191,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-orange-900"
         labelColor="bg-orange-600"
         indices={afexIndices}
-        speed={100}
+        speed={46}
       />
 
       {/* 5. Lagos Commodities & Futures Exchange (LCFE) */}
@@ -200,7 +200,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-teal-900"
         labelColor="bg-teal-600"
         indices={lcfeIndices}
-        speed={92}
+        speed={46}
       />
     </>
   );
