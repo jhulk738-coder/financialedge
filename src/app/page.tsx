@@ -4,6 +4,7 @@ import Image from "next/image";
 import SafeImage from "@/components/safe-image";
 import AdvertBanner from "@/components/advert-banner";
 import StorySlider from "@/components/story-slider";
+import PostsCarousel from "@/components/posts-carousel";
 import ExchangeIndicesBar from "@/components/exchange-indices-bar";
 import { VideoGrid } from "@/components/youtube-video";
 import {
@@ -120,6 +121,22 @@ export default async function HomePage() {
               {categoryBlocks.slice(0, 4).map((block) => (
                 <CategoryMagazineBlock key={block.slug} block={block} />
               ))}
+
+              {/* Scrollable Posts Carousel */}
+              {posts.length > 0 && (
+                <section className="w-full">
+                  <PostsCarousel
+                    stories={posts.slice(0, 10).map((p) => ({
+                      ...p,
+                      title: p.title || "",
+                      description: p.description || "",
+                      featuredImage: p.featuredImage || undefined,
+                      section: p.section || undefined,
+                      publishedAt: p.publishedAt || undefined,
+                    }))}
+                  />
+                </section>
+              )}
 
               {/* Latest Articles Stream (Horizontal Image + Text Cards) */}
               {streamPosts.length > 0 && (

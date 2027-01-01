@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // NGX Exchange Limited - Nigeria's Primary Stock Exchange (2026-03-10 Auto-Updated)
 const ngxIndices = [
@@ -83,14 +83,32 @@ interface TickerBarProps {
   bgColor: string;
   labelColor: string;
   indices: IndexItemData[];
-  speed?: number;
+  speed?: number; // pixels per second
 }
 
-function ExchangeTickerBar({ label, bgColor, labelColor, indices, speed = 70 }: TickerBarProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+function ExchangeTickerBar({ label, bgColor, labelColor, indices, speed = 90 }: TickerBarProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [duration, setDuration] = useState(14);
   const [isPaused, setIsPaused] = useState(false);
 
   const displayContent = [...indices, ...indices, ...indices];
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    const updateDuration = () => {
+      // One full cycle is 1/3 of the tripled w-max track
+      const singleCycleWidth = el.scrollWidth / 3;
+      if (singleCycleWidth > 0) {
+        setDuration(Math.max(8, singleCycleWidth / speed));
+      }
+    };
+
+    updateDuration();
+    window.addEventListener("resize", updateDuration);
+    return () => window.removeEventListener("resize", updateDuration);
+  }, [speed, indices.length]);
 
   return (
     <div className={`${bgColor} border-b border-border/50 overflow-hidden relative w-full`}>
@@ -100,15 +118,16 @@ function ExchangeTickerBar({ label, bgColor, labelColor, indices, speed = 70 }: 
         </div>
 
         <div
-          ref={containerRef}
           className="flex-1 overflow-hidden relative"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
           <div
-            className={`flex items-center py-1.5 ${isPaused ? "" : "animate-marquee-multi"}`}
+            ref={trackRef}
+            className="flex w-max items-center py-1.5 animate-marquee-multi"
             style={{
-              animationDuration: `${(containerRef.current?.offsetWidth || 1000) / speed}s`,
+              animationDuration: `${duration}s`,
+              animationPlayState: isPaused ? "paused" : "running",
             }}
           >
             {displayContent.map((index, idx) => (
@@ -131,10 +150,11 @@ export default function ExchangeIndicesBar() {
       <style jsx global>{`
         @keyframes marquee-multi {
           0% { transform: translateX(0); }
-          100% { transform: translateX(-33.33%); }
+          100% { transform: translateX(-33.3333%); }
         }
         .animate-marquee-multi {
           animation: marquee-multi linear infinite;
+          will-change: transform;
         }
       `}</style>
 
@@ -144,7 +164,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-blue-900"
         labelColor="bg-blue-600"
         indices={ngxIndices}
-        speed={60}
+        speed={90}
       />
 
       {/* 2. FMDQ Exchange */}
@@ -153,7 +173,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-purple-900"
         labelColor="bg-purple-600"
         indices={fmdqIndices}
-        speed={70}
+        speed={95}
       />
 
       {/* 3. NASD - National Association of Securities Dealers */}
@@ -162,7 +182,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-green-900"
         labelColor="bg-green-600"
         indices={nasdIndices}
-        speed={65}
+        speed={85}
       />
 
       {/* 4. AFEX Commodities Exchange */}
@@ -171,7 +191,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-orange-900"
         labelColor="bg-orange-600"
         indices={afexIndices}
-        speed={75}
+        speed={100}
       />
 
       {/* 5. Lagos Commodities & Futures Exchange (LCFE) */}
@@ -180,7 +200,7 @@ export default function ExchangeIndicesBar() {
         bgColor="bg-teal-900"
         labelColor="bg-teal-600"
         indices={lcfeIndices}
-        speed={70}
+        speed={92}
       />
     </>
   );
