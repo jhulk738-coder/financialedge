@@ -73,27 +73,27 @@ export default function SiteFooter() {
                         <div className="space-y-4">
                             <h4 className="text-sm font-bold uppercase tracking-widest text-foreground">Sectors</h4>
                             <nav className="flex flex-col gap-2 text-sm text-muted">
-                                <Link href="/category/capital-market" className="hover:text-accent transition-colors">Capital Market</Link>
-                                <Link href="/category/money-market" className="hover:text-accent transition-colors">Money Market</Link>
-                                <Link href="/category/energy" className="hover:text-accent transition-colors">Energy</Link>
-                                <Link href="/category/news" className="hover:text-accent transition-colors">News</Link>
-                                <Link href="/category/industry" className="hover:text-accent transition-colors">Industry</Link>
+                                <Link prefetch={false} href="/category/capital-market" className="hover:text-accent transition-colors">Capital Market</Link>
+                                <Link prefetch={false} href="/category/money-market" className="hover:text-accent transition-colors">Money Market</Link>
+                                <Link prefetch={false} href="/category/energy" className="hover:text-accent transition-colors">Energy</Link>
+                                <Link prefetch={false} href="/category/news" className="hover:text-accent transition-colors">News</Link>
+                                <Link prefetch={false} href="/category/industry" className="hover:text-accent transition-colors">Industry</Link>
                             </nav>
                         </div>
                         <div className="space-y-4">
                             <h4 className="text-sm font-bold uppercase tracking-widest text-foreground">Intelligence</h4>
                             <nav className="flex flex-col gap-2 text-sm text-muted">
-                                <Link href="/about" className="hover:text-accent transition-colors">Our Methodology</Link>
-                                <Link href="/contact-terminal" className="hover:text-accent transition-colors">Contact Terminal</Link>
-                                <Link href="/join-the-team" className="hover:text-accent transition-colors">Join the Team</Link>
+                                <Link prefetch={false} href="/about" className="hover:text-accent transition-colors">Our Methodology</Link>
+                                <Link prefetch={false} href="/contact-terminal" className="hover:text-accent transition-colors">Contact Terminal</Link>
+                                <Link prefetch={false} href="/join-the-team" className="hover:text-accent transition-colors">Join the Team</Link>
                             </nav>
                         </div>
                         <div className="space-y-4">
                             <h4 className="text-sm font-bold uppercase tracking-widest text-foreground">Legal</h4>
                             <nav className="flex flex-col gap-2 text-sm text-muted">
-                                <Link href="/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</Link>
-                                <Link href="/terms-of-service" className="hover:text-accent transition-colors">Terms of Service</Link>
-                                <Link href="/legal" className="hover:text-accent transition-colors">Legal Disclaimer</Link>
+                                <Link prefetch={false} href="/privacy-policy" className="hover:text-accent transition-colors">Privacy Policy</Link>
+                                <Link prefetch={false} href="/terms-of-service" className="hover:text-accent transition-colors">Terms of Service</Link>
+                                <Link prefetch={false} href="/legal" className="hover:text-accent transition-colors">Legal Disclaimer</Link>
                             </nav>
                         </div>
                     </div>

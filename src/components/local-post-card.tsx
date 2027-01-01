@@ -26,7 +26,7 @@ export default function LocalPostCard({ item }: { item: ContentIndexItem }) {
 
     return (
         <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-soft">
-            <Link href={`/${item.slug}`} className="flex h-full flex-col">
+            <Link prefetch={false} href={`/${item.slug}`} className="flex h-full flex-col">
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img

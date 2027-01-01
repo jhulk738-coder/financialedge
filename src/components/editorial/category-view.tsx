@@ -65,7 +65,7 @@ export default async function CategoryView({
         <p className="mt-4 max-w-md text-muted">
           This intelligence sector hasn&apos;t been synchronized yet.
         </p>
-        <Link href="/" className="btn-modern mt-10">
+        <Link prefetch={false} href="/" className="btn-modern mt-10">
           Return to Terminal
         </Link>
       </div>
@@ -100,11 +100,11 @@ export default async function CategoryView({
           aria-label="Breadcrumb"
           className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted"
         >
-          <Link href="/" className="transition-colors hover:text-accent">
+          <Link prefetch={false} href="/" className="transition-colors hover:text-accent">
             Home
           </Link>
           <span aria-hidden="true">/</span>
-          <Link href="/category" className="transition-colors hover:text-accent">
+          <Link prefetch={false} href="/category" className="transition-colors hover:text-accent">
             Categories
           </Link>
           <span aria-hidden="true">/</span>
@@ -130,7 +130,7 @@ export default async function CategoryView({
             </p>
           </div>
 
-          <Link
+          <Link prefetch={false}
             href="/"
             className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-accent hover:text-accent"
           >
@@ -148,7 +148,7 @@ export default async function CategoryView({
           <p className="mt-2 text-sm text-muted">
             Explore other FinancialEDGE sectors while new reports are published.
           </p>
-          <Link href="/category" className="btn-modern mt-6">
+          <Link prefetch={false} href="/category" className="btn-modern mt-6">
             Browse All Categories
           </Link>
         </div>
@@ -197,7 +197,7 @@ export default async function CategoryView({
                 className="flex flex-wrap items-center justify-center gap-2 border-t border-border pt-8"
               >
                 {page > 1 ? (
-                  <Link
+                  <Link prefetch={false}
                     href={pageUrl(page - 1)}
                     className="rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground transition-colors hover:border-accent hover:text-accent"
                   >
@@ -215,7 +215,7 @@ export default async function CategoryView({
                       …
                     </span>
                   ) : (
-                    <Link
+                    <Link prefetch={false}
                       key={item}
                       href={pageUrl(item)}
                       aria-current={item === page ? "page" : undefined}
@@ -231,7 +231,7 @@ export default async function CategoryView({
                 )}
 
                 {page < totalPages ? (
-                  <Link
+                  <Link prefetch={false}
                     href={pageUrl(page + 1)}
                     className="rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-bold text-foreground transition-colors hover:border-accent hover:text-accent"
                   >

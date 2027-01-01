@@ -16,7 +16,7 @@ export default function PostCard({ post }: { post: WPPost }) {
 
     return (
         <article className="group overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-zinc-950">
-            <Link href={`/${post.slug}`} className="block">
+            <Link prefetch={false} href={`/${post.slug}`} className="block">
                 <div className="relative aspect-[16/9] w-full bg-black">
                     {img ? (
                         <SafeImage

@@ -141,7 +141,7 @@ export default async function AboutPage() {
     return (
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href="/" className="text-sm font-semibold text-accent hover:opacity-90">
+                <Link prefetch={false} href="/" className="text-sm font-semibold text-accent hover:opacity-90">
                     ← Back home
                 </Link>
             </div>

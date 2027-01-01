@@ -32,7 +32,7 @@ export default async function CategoriesIndexPage() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pb-20 sm:px-6">
       <section className="flex flex-col gap-4 border-b border-border pb-8 pt-6">
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-muted">
-          <Link href="/" className="hover:text-accent transition-colors">
+          <Link prefetch={false} href="/" className="hover:text-accent transition-colors">
             Home
           </Link>
           <span aria-hidden="true">/</span>
@@ -51,7 +51,7 @@ export default async function CategoriesIndexPage() {
               Browse every FinancialEDGE reporting desk covering Nigeria&apos;s financial markets, economy, corporate sector, and policy landscape.
             </p>
           </div>
-          <Link
+          <Link prefetch={false}
             href="/"
             className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-accent hover:text-accent"
           >
@@ -64,7 +64,7 @@ export default async function CategoriesIndexPage() {
       {/* Complete Category Grid */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {activeSections.map((s) => (
-          <Link
+          <Link prefetch={false}
             key={s.slug}
             href={`/category/${s.slug}`}
             className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-soft"
@@ -102,7 +102,7 @@ export default async function CategoriesIndexPage() {
               >
                 <div className="flex items-center justify-between border-b border-border pb-3">
                   <h3 className="text-base font-extrabold text-foreground">{section.section}</h3>
-                  <Link
+                  <Link prefetch={false}
                     href={`/category/${section.slug}`}
                     className="text-xs font-bold text-accent hover:underline"
                   >
@@ -112,7 +112,7 @@ export default async function CategoriesIndexPage() {
                 <ul className="mt-3 flex flex-col divide-y divide-border/70">
                   {posts.map((post) => (
                     <li key={post.slug} className="py-2.5 first:pt-0 last:pb-0">
-                      <Link href={`/${post.slug}`} className="group block">
+                      <Link prefetch={false} href={`/${post.slug}`} className="group block">
                         <p className="line-clamp-2 text-sm font-bold leading-snug text-foreground transition-colors group-hover:text-accent">
                           {decodeHtmlEntities(post.title ?? "Untitled")}
                         </p>

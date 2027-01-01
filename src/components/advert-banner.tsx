@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useEffect } from "react";
 import ImageLightbox from "@/components/image-lightbox";
 
@@ -95,14 +94,14 @@ export default function AdvertBanner({ position, className = "" }: AdvertBannerP
       <div className={`advert-banner ${className}`}>
         <div className="text-xs text-muted mb-1 uppercase tracking-wider">Advertisement</div>
         {advert.linkUrl ? (
-          <Link
+          <a
             href={`/api/adverts/click?id=${advert.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="block group"
           >
             {advertContent}
-          </Link>
+          </a>
         ) : (
           <div className="block group">
             {advertContent}

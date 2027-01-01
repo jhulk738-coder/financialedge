@@ -50,7 +50,7 @@ export function SectionHeading({
         />
       </div>
       {href && (
-        <Link
+        <Link prefetch={false}
           href={href}
           className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-bold text-accent transition-colors hover:border-accent hover:bg-accent hover:text-white"
         >
@@ -79,7 +79,7 @@ export function CategoryStrip({ sections }: { sections: SectionInfo[] }) {
       />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
         {visible.map((s) => (
-          <Link
+          <Link prefetch={false}
             key={s.slug}
             href={`/category/${s.slug}`}
             className="group flex flex-col justify-between rounded-xl border border-border bg-card px-3.5 py-3 transition-all hover:-translate-y-0.5 hover:border-accent hover:bg-accent/5"
@@ -117,7 +117,7 @@ export function LeadStoryCard({
 
   return (
     <article className="group flex flex-col">
-      <Link href={`/${item.slug}`} className="flex flex-col">
+      <Link prefetch={false} href={`/${item.slug}`} className="flex flex-col">
         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-secondary">
           <SafeImage
             src={item.featuredImage}
@@ -177,7 +177,7 @@ export function SupportingStoryItem({ item }: { item: ContentIndexItem }) {
 
   return (
     <article className="group border-b border-border py-3.5 first:pt-0 last:border-b-0 last:pb-0">
-      <Link href={`/${item.slug}`} className="flex items-start gap-3.5">
+      <Link prefetch={false} href={`/${item.slug}`} className="flex items-start gap-3.5">
         <div className="relative h-[74px] w-[104px] shrink-0 overflow-hidden rounded-lg bg-secondary sm:h-[78px] sm:w-[112px]">
           <SafeImage
             src={item.featuredImage}
@@ -214,7 +214,7 @@ export function NewsGridStoryCard({ item }: { item: ContentIndexItem }) {
 
   return (
     <article className="group flex flex-col">
-      <Link href={`/${item.slug}`} className="flex flex-col">
+      <Link prefetch={false} href={`/${item.slug}`} className="flex flex-col">
         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-secondary">
           <SafeImage
             src={item.featuredImage}
@@ -282,7 +282,7 @@ export function HorizontalArticleCard({ item }: { item: ContentIndexItem }) {
 
   return (
     <article className="group overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:border-accent/40 hover:shadow-soft">
-      <Link
+      <Link prefetch={false}
         href={`/${item.slug}`}
         className="flex flex-col sm:flex-row sm:items-stretch"
       >
@@ -398,7 +398,7 @@ export function NumberedPicksWidget({
           const label = getLabel(item);
           return (
             <li key={item.slug} className="py-3 first:pt-0 last:pb-0">
-              <Link href={`/${item.slug}`} className="group flex items-start gap-3">
+              <Link prefetch={false} href={`/${item.slug}`} className="group flex items-start gap-3">
                 <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/10 text-xs font-extrabold text-accent transition-colors group-hover:bg-accent group-hover:text-white">
                   {idx + 1}
                 </span>
@@ -442,7 +442,7 @@ export function CategoriesSidebarWidget({
             Categories
           </h3>
         </div>
-        <Link href="/category" className="text-xs font-semibold text-accent hover:underline">
+        <Link prefetch={false} href="/category" className="text-xs font-semibold text-accent hover:underline">
           All
         </Link>
       </div>
@@ -451,7 +451,7 @@ export function CategoriesSidebarWidget({
           const isActive = activeSlug === s.slug;
           return (
             <li key={s.slug}>
-              <Link
+              <Link prefetch={false}
                 href={`/category/${s.slug}`}
                 className={`flex items-center justify-between gap-2 py-2.5 text-sm transition-colors ${
                   isActive

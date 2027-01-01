@@ -128,7 +128,7 @@ export default function SiteHeader({ items }: { items: NavItem[] }) {
                     }`}
             >
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6">
-                    <Link href="/" className="flex items-center gap-2.5 group">
+                    <Link prefetch={false} href="/" className="flex items-center gap-2.5 group">
                         <span className="relative h-16 w-[200px] overflow-hidden sm:h-20 sm:w-[300px] md:h-24 md:w-[360px]">
                             <Image
                                 src="/logo.png"
@@ -142,7 +142,7 @@ export default function SiteHeader({ items }: { items: NavItem[] }) {
 
                     <nav className="hidden items-center gap-1 md:flex">
                         {items.map((i) => (
-                            <Link
+                            <Link prefetch={false}
                                 key={i.href}
                                 href={i.href}
                                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-foreground ${pathname === i.href ? "text-foreground" : "text-muted"
@@ -174,7 +174,7 @@ export default function SiteHeader({ items }: { items: NavItem[] }) {
                         {theme === "dark" ? <SunIcon /> : <MoonIcon />}
                     </button> */}
 
-                        <Link href="/about" className="btn-modern hidden lg:flex">
+                        <Link prefetch={false} href="/about" className="btn-modern hidden lg:flex">
                             Get Started
                         </Link>
 
@@ -217,7 +217,7 @@ export default function SiteHeader({ items }: { items: NavItem[] }) {
                         </div>
                         <nav className="flex flex-col gap-2">
                             {mobileItems.map((i) => (
-                                <Link
+                                <Link prefetch={false}
                                     key={i.href}
                                     href={i.href}
                                     className="rounded-xl px-4 py-4 text-lg font-semibold transition-colors hover:bg-secondary active:bg-secondary"
@@ -228,7 +228,7 @@ export default function SiteHeader({ items }: { items: NavItem[] }) {
                             ))}
                         </nav>
                         <div className="mt-auto pb-10">
-                            <Link
+                            <Link prefetch={false}
                                 href="/about"
                                 className="flex h-14 w-full items-center justify-center rounded-2xl bg-accent text-lg font-bold text-accent-foreground shadow-lg active:scale-[0.98]"
                                 onClick={() => setOpen(false)}

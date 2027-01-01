@@ -80,7 +80,7 @@ export default function StorySlider({ stories }: StorySliderProps) {
               {currentStory.description}
             </p>
           )}
-          <Link
+          <Link prefetch={false}
             href={`/${currentStory.slug}`}
             className="mt-6 inline-flex items-center gap-2 text-accent font-semibold hover:underline"
           >

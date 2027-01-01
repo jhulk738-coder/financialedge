@@ -174,7 +174,7 @@ function FeaturedBentoItem({ item }: { item: any }) {
   const imgIndex = Array.from(slug ?? "").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % fallbackImages.length;
 
   return (
-    <Link href={`/${slug}`} className="relative h-full w-full flex flex-col justify-end p-8 group">
+    <Link prefetch={false} href={`/${slug}`} className="relative h-full w-full flex flex-col justify-end p-8 group">
       <SafeImage
         src={image}
         fallbackSrc={fallbackImages[imgIndex]}
